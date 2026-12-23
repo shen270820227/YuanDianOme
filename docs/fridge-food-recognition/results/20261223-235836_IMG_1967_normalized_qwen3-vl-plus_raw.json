@@ -1,0 +1,55 @@
+{
+  "request_id": "538b28ea-7de0-9eda-a534-4ed1d4cdfa30",
+  "status_code": null,
+  "code": null,
+  "message": null,
+  "is_error": false,
+  "headers": {
+    "vary": "Origin,Access-Control-Request-Method,Access-Control-Request-Headers, Accept-Encoding",
+    "content-type": "application/json",
+    "x-request-id": "538b28ea-7de0-9eda-a534-4ed1d4cdfa30",
+    "x-dashscope-call-gateway": "true",
+    "x-dashscope-finished": "true",
+    "x-dashscope-timeout": "3600",
+    "x-envoy-upstream-service-time": "11838",
+    "date": "Wed, 23 Dec 2026 15:58:36 GMT",
+    "server": "istio-envoy",
+    "content-encoding": "gzip",
+    "req-cost-time": "11847",
+    "req-arrive-time": "1798041504649",
+    "resp-start-time": "1798041516496",
+    "transfer-encoding": "chunked"
+  },
+  "model": null,
+  "choices": [
+    {
+      "index": 0,
+      "finish_reason": "stop",
+      "message": {
+        "role": "assistant",
+        "content": "{\n  \"put_in\": [\"黄色瓶装物\", \"粉色瓶装物\", \"红色香肠（2根）\"],\n  \"take_out\": [],\n  \"events\": [\n    {\n      \"time\": \"00:12-00:16\",\n      \"action\": \"put_in\",\n      \"item\": \"黄色瓶装物\",\n      \"evidence\": \"人右手持一黄色带白盖瓶子，举高放入冰箱上层隔板\"\n    },\n    {\n      \"time\": \"00:19-00:22\",\n      \"action\": \"put_in\",\n      \"item\": \"粉色瓶装物\",\n      \"evidence\": \"人右手持一粉色带白盖瓶子，举高放入冰箱上层隔板，位于黄色瓶左侧\"\n    },\n    {\n      \"time\": \"00:25-00:27\",\n      \"action\": \"put_in\",\n      \"item\": \"红色香肠（2根）\",\n      \"evidence\": \"人右手先后将两根红橙色包装香肠放入冰箱上层隔板，与前两瓶并排\"\n    }\n  ],\n  \"confidence\": \"high\",\n  \"notes\": \"全程未见任何物品被从冰箱取出；所有动作均为向冰箱内放置物品。冰箱内原有物品（如右上角疑似卷心菜）未被移动或取出。\"\n}",
+        "content_parts": null,
+        "reasoning_content": "",
+        "reasoning_signature": null,
+        "tool_calls": null
+      }
+    }
+  ],
+  "usage": {
+    "input_tokens": 21703,
+    "output_tokens": 301,
+    "total_tokens": 22004,
+    "input_tokens_details": {
+      "text_tokens": 317,
+      "video_tokens": 21386
+    },
+    "output_tokens_details": {
+      "text_tokens": 301
+    },
+    "prompt_tokens_details": {
+      "cached_tokens": 0
+    },
+    "video_tokens": 21386
+  },
+  "search_info": null
+}
