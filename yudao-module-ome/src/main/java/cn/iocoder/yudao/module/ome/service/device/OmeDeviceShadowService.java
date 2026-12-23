@@ -11,6 +11,11 @@ public interface OmeDeviceShadowService {
 
     void markHeartbeat(Long deviceId, String doorState, String powerSource, Integer battery, String reportedJson);
 
+    /**
+     * 标记设备离线（例如收到断电 last_gasp 或心跳超时）
+     */
+    void markOffline(Long deviceId);
+
     OmeInstallCheckDO installCheck(Long userId, Long deviceId, OmeInstallCheckDO req);
 
     void enqueueCommand(Long userId, Long deviceId, String commandJson);

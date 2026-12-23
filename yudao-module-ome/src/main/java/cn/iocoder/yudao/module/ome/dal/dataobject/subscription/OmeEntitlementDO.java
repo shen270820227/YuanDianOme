@@ -21,5 +21,8 @@ public class OmeEntitlementDO extends TenantBaseDO {
     private Long homeId;
     private String featureCode;
     private Boolean enabled;
+    /** 权益来源：subscription / trial / gift */
     private String source;
+    /** 来源订阅编号（source=subscription 时填写） */
+    private Long sourceId;
 }

@@ -2,6 +2,7 @@ package cn.iocoder.yudao.module.ome.dal.dataobject.clarify;
 
 import cn.iocoder.yudao.framework.tenant.core.db.TenantBaseDO;
 import com.baomidou.mybatisplus.annotation.KeySequence;
+import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
 import lombok.*;
@@ -20,15 +21,14 @@ public class OmeClarificationDO extends TenantBaseDO {
 
     @TableId
     private Long id;
-    private Long homeId;
     private Long deviceId;
     private Long sessionId;
     private Long beliefId;
     private String question;
-    private String guess;
-    private String candidates;
-    private Integer confidence;
-    private Boolean urged;
+    /** 催办次数与最近催办信息 */
+    private Integer urgeCount;
+    private LocalDateTime lastUrgedAt;
+    private Long lastUrgedBy;
     private String optionsJson;
     /** voice / app */
     private String channel;
@@ -37,4 +37,8 @@ public class OmeClarificationDO extends TenantBaseDO {
     private String answerJson;
     private LocalDateTime answeredAt;
     private Long answeredBy;
+
+    /** 待确认物品的抓拍图地址，由后端按会话关联 keyframe 后填充 */
+    @TableField(exist = false)
+    private String imageUrl;
 }

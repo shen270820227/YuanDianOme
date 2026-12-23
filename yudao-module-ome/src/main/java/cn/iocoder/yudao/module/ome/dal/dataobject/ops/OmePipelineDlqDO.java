@@ -6,6 +6,8 @@ import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
 import lombok.*;
 
+import java.time.LocalDateTime;
+
 @TableName("ome_pipeline_dlq")
 @KeySequence("ome_pipeline_dlq_seq")
 @Data
@@ -21,7 +23,8 @@ public class OmePipelineDlqDO extends TenantBaseDO {
     private String dlqNo;
     private Long sessionId;
     private String sessionNo;
-    private Long homeId;
     private String reason;
+    private String errorCode;
     private Integer retryCount;
+    private LocalDateTime lastRetryAt;
 }

@@ -19,14 +19,15 @@ public class OmeVoiceInteractionDO extends TenantBaseDO {
     @TableId
     private Long id;
     private Long deviceId;
-    private Long homeId;
     private Long sessionId;
+    /** 说话人（发起账号）编号 */
+    private Long userId;
     private String asrText;
     private String intent;
     private String toolsJson;
     private String responseText;
     private Integer latencyMs;
     private Boolean confirmed;
-    private String confirmText;
-    private String resultText;
+    /** 处理结果：written_back / awaiting_confirm / list_updated / broadcast / quota_degraded / command_sent / delete_denied / failed */
+    private String result;
 }

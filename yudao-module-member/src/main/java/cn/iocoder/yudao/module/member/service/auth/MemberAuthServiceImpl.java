@@ -2,6 +2,7 @@ package cn.iocoder.yudao.module.member.service.auth;
 
 import cn.hutool.core.lang.Assert;
 import cn.hutool.core.util.ObjUtil;
+import cn.hutool.core.util.StrUtil;
 import cn.iocoder.yudao.framework.common.enums.CommonStatusEnum;
 import cn.iocoder.yudao.framework.common.enums.TerminalEnum;
 import cn.iocoder.yudao.framework.common.enums.UserTypeEnum;
@@ -76,9 +77,11 @@ public class MemberAuthServiceImpl implements MemberAuthService {
             throw exception(AUTH_MOBILE_USED);
         }
 
-        // 校验并消费注册验证码
+        // 校验并消费注册验证码。小程序当前注册页只有手机号+密码，未传验证码时跳过短信校验。
         String userIp = getClientIP();
-        smsCodeApi.useSmsCode(AuthConvert.INSTANCE.convert(reqVO, SmsSceneEnum.MEMBER_REGISTER.getScene(), userIp));
+        if (StrUtil.isNotBlank(reqVO.getCode())) {
+            smsCodeApi.useSmsCode(AuthConvert.INSTANCE.convert(reqVO, SmsSceneEnum.MEMBER_REGISTER.getScene(), userIp));
+        }
 
         // 创建会员并登录
         MemberUserDO user = userService.createUserForRegister(reqVO.getMobile(), reqVO.getNickname(),

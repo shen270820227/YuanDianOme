@@ -9,6 +9,9 @@ import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
 import cn.iocoder.yudao.framework.tenant.core.aop.TenantIgnore;
 import cn.iocoder.yudao.module.infra.controller.admin.file.vo.file.*;
 import cn.iocoder.yudao.module.infra.dal.dataobject.file.FileDO;
+import cn.iocoder.yudao.module.infra.framework.file.core.client.FileClient;
+import cn.iocoder.yudao.module.infra.framework.file.core.client.local.LocalFileClient;
+import cn.iocoder.yudao.module.infra.service.file.FileConfigService;
 import cn.iocoder.yudao.module.infra.service.file.FileService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -42,6 +45,8 @@ public class FileController {
 
     @Resource
     private FileService fileService;
+    @Resource
+    private FileConfigService fileConfigService;
 
     @PostMapping("/upload")
     @Operation(summary = "上传文件", description = "模式一：后端上传文件")
@@ -97,6 +102,27 @@ public class FileController {
     @PreAuthorize("@ss.hasPermission('infra:file:delete')")
     public CommonResult<Boolean> deleteFileList(@RequestParam("ids") List<Long> ids) throws Exception {
         fileService.deleteFileList(ids);
+        return success(true);
+    }
+
+    @PutMapping("/local-put")
+    @PermitAll
+    @TenantIgnore
+    @Operation(summary = "本地存储直传，供本地文件客户端预签名地址使用")
+    public CommonResult<Boolean> localPut(@RequestParam("path") String path,
+                                          HttpServletRequest request) throws Exception {
+        FileClient client = fileConfigService.getMasterFileClient();
+        if (!(client instanceof LocalFileClient)) {
+            throw new IllegalArgumentException("当前主文件存储不是本地存储");
+        }
+        long size = request.getContentLengthLong();
+        try (InputStream content = request.getInputStream()) {
+            if (size >= 0) {
+                client.upload(content, size, path, request.getContentType());
+            } else {
+                client.upload(content.readAllBytes(), path, request.getContentType());
+            }
+        }
         return success(true);
     }
 

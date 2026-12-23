@@ -32,4 +32,18 @@ public class OmeMessageServiceImpl implements OmeMessageService {
         messageMapper.updateById(update);
     }
 
+    @Override
+    public void markAllRead(Long userId) {
+        List<OmeMessageDO> list = messageMapper.selectListByUserId(userId);
+        for (OmeMessageDO message : list) {
+            if (!Boolean.TRUE.equals(message.getUnread())) {
+                continue;
+            }
+            OmeMessageDO update = new OmeMessageDO();
+            update.setId(message.getId());
+            update.setUnread(false);
+            messageMapper.updateById(update);
+        }
+    }
+
 }

@@ -10,6 +10,7 @@ import cn.iocoder.yudao.module.member.controller.app.user.vo.AppMemberUserUpdate
 import cn.iocoder.yudao.module.member.convert.user.MemberUserConvert;
 import cn.iocoder.yudao.module.member.dal.dataobject.level.MemberLevelDO;
 import cn.iocoder.yudao.module.member.dal.dataobject.user.MemberUserDO;
+import cn.iocoder.yudao.module.infra.service.file.FileService;
 import cn.iocoder.yudao.module.member.service.level.MemberLevelService;
 import cn.iocoder.yudao.module.member.service.user.MemberUserService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -20,10 +21,16 @@ import jakarta.validation.Valid;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
+import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
+
+import java.net.URI;
 
 import static cn.iocoder.yudao.framework.common.pojo.CommonResult.success;
 import static cn.iocoder.yudao.framework.security.core.util.SecurityFrameworkUtils.getLoginUserId;
@@ -39,6 +46,8 @@ public class AppMemberUserController {
     private MemberUserService userService;
     @Resource
     private MemberLevelService levelService;
+    @Resource
+    private FileService fileService;
 
     @GetMapping("/get")
     @Operation(summary = "查询基本信息")
@@ -53,6 +62,21 @@ public class AppMemberUserController {
     public CommonResult<Boolean> updateUser(@RequestBody @Valid AppMemberUserUpdateReqVO reqVO) {
         userService.updateUser(getLoginUserId(), reqVO);
         return success(true);
+    }
+
+    @PostMapping("/avatar")
+    @Operation(summary = "上传并更新用户头像")
+    public CommonResult<String> uploadAvatar(@RequestParam("file") MultipartFile file) throws Exception {
+        String url = fileService.createFile(file.getInputStream(), file.getSize(),
+                file.getOriginalFilename(), "member/avatar", file.getContentType());
+        // 本地文件存储的 domain 可能写成 127.0.0.1，真机访问不到，这里改写为当前请求的主机地址
+        URI uri = URI.create(url);
+        String publicUrl = ServletUriComponentsBuilder.fromCurrentContextPath().build().toUriString()
+                + uri.getRawPath();
+        AppMemberUserUpdateReqVO reqVO = new AppMemberUserUpdateReqVO();
+        reqVO.setAvatar(publicUrl);
+        userService.updateUser(getLoginUserId(), reqVO);
+        return success(publicUrl);
     }
 
     @PutMapping("/update-mobile")

@@ -12,6 +12,7 @@ public class OmeProperties {
     private Device device = new Device();
     private Media media = new Media();
     private Confidence confidence = new Confidence();
+    private Quota quota = new Quota();
     private Mqtt mqtt = new Mqtt();
     private Voice voice = new Voice();
 
@@ -25,6 +26,8 @@ public class OmeProperties {
     public static class Media {
         private Integer presignExpireSeconds = 600;
         private String rawPrefix = "raw";
+        /** 回看视频服务对客户端可达的基础地址，真机预览需配置为电脑局域网 IP */
+        private String replayBaseUrl = "http://127.0.0.1:3000";
     }
 
     @Data
@@ -35,6 +38,20 @@ public class OmeProperties {
         private Integer mid = 60;
         /** 每次会话最多追问条数 */
         private Integer maxClarifyPerSession = 3;
+    }
+
+    @Data
+    public static class Quota {
+        /** 每户每月云端识别次数 */
+        private Integer recogLimit = 60;
+        /** 每户每月 ASR 开放句条数 */
+        private Integer asrLimit = 60;
+        /** 每户每月菜谱生成次数 */
+        private Integer recipeLimit = 25;
+        /** 户月成本目标（元） */
+        private Integer costTarget = 4;
+        /** 户月成本上限（元） */
+        private Integer costLimit = 5;
     }
 
     @Data

@@ -100,6 +100,13 @@ public interface FileService {
     void deleteFileList(List<Long> ids) throws Exception;
 
     /**
+     * 按存储相对路径删除文件（同时清理文件记录），文件不存在时忽略
+     *
+     * @param path 文件存储相对路径
+     */
+    void deleteFileByPath(String path) throws Exception;
+
+    /**
      * 获得文件内容
      *
      * @param configId 配置编号

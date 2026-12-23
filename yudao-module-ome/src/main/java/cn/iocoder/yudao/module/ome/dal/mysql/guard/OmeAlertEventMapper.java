@@ -21,4 +21,12 @@ public interface OmeAlertEventMapper extends BaseMapperX<OmeAlertEventDO> {
                 .geIfPresent(OmeAlertEventDO::getCreateTime, since)
                 .orderByDesc(OmeAlertEventDO::getId));
     }
+
+    default List<OmeAlertEventDO> selectOpenByDeviceIdAndType(Long deviceId, String type) {
+        return selectList(new LambdaQueryWrapperX<OmeAlertEventDO>()
+                .eq(OmeAlertEventDO::getDeviceId, deviceId)
+                .eq(OmeAlertEventDO::getType, type)
+                .in(OmeAlertEventDO::getStatus, List.of("open", "acked"))
+                .orderByDesc(OmeAlertEventDO::getId));
+    }
 }

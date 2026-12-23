@@ -38,4 +38,11 @@ public class AppOmeMessageController {
         return success(true);
     }
 
+    @PutMapping("/read-all")
+    @Operation(summary = "全部标记已读")
+    public CommonResult<Boolean> markAllRead() {
+        messageService.markAllRead(getLoginUserId());
+        return success(true);
+    }
+
 }

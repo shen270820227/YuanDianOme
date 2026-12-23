@@ -39,4 +39,13 @@ public class OmeOrderServiceImpl implements OmeOrderService {
         return order;
     }
 
+    @Override
+    public void updateStatus(Long userId, Long id, String status) {
+        OmeOrderDO order = getOrder(userId, id);
+        OmeOrderDO update = new OmeOrderDO();
+        update.setId(order.getId());
+        update.setStatus(status);
+        orderMapper.updateById(update);
+    }
+
 }

@@ -338,7 +338,9 @@ yudao:
     permit-all_urls:
       - /admin-api/mp/open/** # 微信公众号开放平台，微信回调接口，不需要登录
       - /app-api/ome/device/events # 设备 MQTT 归一化事件
-      - /app-api/ome/media/** # 设备预签名上传意图与回调
+      - /app-api/ome/media/upload-intent # 设备预签名上传意图
+      - /app-api/ome/media/callback # 设备上传完成回调
+      - /admin-api/infra/file/local-put # 本地文件存储直传
       - /ome-admin/** # 元点 Ome 运营后台页面
       - /admin-api/ome/admin/register # 运营账号注册
   api-encrypt:
@@ -454,6 +456,12 @@ ome:
     high: 90
     mid: 60
     max-clarify-per-session: 3
+  quota:
+    recog-limit: 60
+    asr-limit: 60
+    recipe-limit: 25
+    cost-target: 4
+    cost-limit: 5
   mqtt:
     enabled: false
     broker-url: tcp://127.0.0.1:1883

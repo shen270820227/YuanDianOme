@@ -8,10 +8,12 @@ import cn.iocoder.yudao.module.ome.dal.dataobject.inventory.OmeInventoryBeliefDO
 import cn.iocoder.yudao.module.ome.dal.dataobject.voice.OmeVoiceInteractionDO;
 import cn.iocoder.yudao.module.ome.dal.mysql.voice.OmeVoiceInteractionMapper;
 import cn.iocoder.yudao.module.ome.enums.OmeEventTopicConstants;
+import cn.iocoder.yudao.module.ome.service.admin.OmeOpsSettingService;
 import cn.iocoder.yudao.module.ome.service.decision.OmeDecisionService;
 import cn.iocoder.yudao.module.ome.service.event.OmeDomainEventPublisher;
 import cn.iocoder.yudao.module.ome.service.home.OmeHomeService;
 import cn.iocoder.yudao.module.ome.service.inventory.OmeInventoryBeliefService;
+import cn.iocoder.yudao.module.ome.service.ops.OmeQuotaService;
 import jakarta.annotation.Resource;
 import org.springframework.stereotype.Service;
 
@@ -32,6 +34,10 @@ public class OmeVoiceServiceImpl implements OmeVoiceService {
     private OmeVoiceInteractionMapper voiceInteractionMapper;
     @Resource
     private OmeDomainEventPublisher eventPublisher;
+    @Resource
+    private OmeOpsSettingService opsSettingService;
+    @Resource
+    private OmeQuotaService quotaService;
 
     @Override
     public OmeVoiceInteractionDO handleText(Long userId, AppOmeVoiceTextReqVO reqVO) {
@@ -41,6 +47,27 @@ public class OmeVoiceServiceImpl implements OmeVoiceService {
                 .orElse(homeService.getOrCreateDefaultHome(userId, "我家"))
                 : homeService.getOrCreateDefaultHome(userId, "我家");
         homeService.validateHomeAccess(userId, home.getId());
+        // 夜间静音：22:00 - 07:00 降低主动播报，只记录需求
+        boolean nightQuietActive = opsSettingService.isNightQuietActive();
+        // ASR 开放句配额：超限后降级为本地模板答案
+        if (!quotaService.consume(home.getId(), "asr")) {
+            OmeVoiceInteractionDO interaction = OmeVoiceInteractionDO.builder()
+                    .deviceId(reqVO.getDeviceId())
+                    .sessionId(reqVO.getSessionId())
+                    .userId(userId)
+                    .asrText(reqVO.getText())
+                    .intent("degraded")
+                    .toolsJson("[]")
+                    .responseText(nightQuietActive ? "夜间静音中，已记录你的需求。" : "本月云端语音配额已用尽，已降级为本地模板答案。")
+                    .result(nightQuietActive ? "broadcast" : "quota_degraded")
+                    .latencyMs((int) (System.currentTimeMillis() - start))
+                    .confirmed(false)
+                    .build();
+            voiceInteractionMapper.insert(interaction);
+            eventPublisher.publish(OmeEventTopicConstants.VOICE_INTERACTION, null, Map.of(
+                    "interactionId", interaction.getId(), "intent", interaction.getIntent()));
+            return interaction;
+        }
         String text = reqVO.getText();
         String intent;
         String tools;
@@ -66,14 +93,16 @@ public class OmeVoiceServiceImpl implements OmeVoiceService {
             tools = "";
             response = "我先记下了。你可以问家里还有什么，或者今天想吃什么。";
         }
+        String finalResponse = nightQuietActive ? "夜间静音中，已记录你的需求。" : response;
         OmeVoiceInteractionDO interaction = OmeVoiceInteractionDO.builder()
                 .deviceId(reqVO.getDeviceId())
-                .homeId(home.getId())
                 .sessionId(reqVO.getSessionId())
+                .userId(userId)
                 .asrText(text)
                 .intent(intent)
                 .toolsJson(JsonUtils.toJsonString(List.of(tools)))
-                .responseText(response)
+                .responseText(finalResponse)
+                .result(nightQuietActive ? "broadcast" : null)
                 .latencyMs((int) (System.currentTimeMillis() - start))
                 .confirmed(false)
                 .build();

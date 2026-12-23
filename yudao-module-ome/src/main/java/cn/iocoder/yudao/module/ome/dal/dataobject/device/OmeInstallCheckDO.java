@@ -25,6 +25,7 @@ public class OmeInstallCheckDO extends TenantBaseDO {
     private Boolean speakerOk;
     private Boolean networkOk;
     private String resultJson;
-    private String resultLabel;
+    /** 自检结果：pass / fail / recheck */
+    private String result;
     private String note;
 }

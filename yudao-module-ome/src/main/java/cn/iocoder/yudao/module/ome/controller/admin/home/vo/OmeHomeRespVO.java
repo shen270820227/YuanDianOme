@@ -12,6 +12,7 @@ public class OmeHomeRespVO {
     private Long id;
     private String name;
     private Long ownerUserId;
+    private String city;
     private LocalDateTime createTime;
 
 }

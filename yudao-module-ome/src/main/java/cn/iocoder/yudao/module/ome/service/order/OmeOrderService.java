@@ -14,4 +14,6 @@ public interface OmeOrderService {
 
     OmeOrderDO getOrder(Long userId, Long id);
 
+    void updateStatus(Long userId, Long id, String status);
+
 }

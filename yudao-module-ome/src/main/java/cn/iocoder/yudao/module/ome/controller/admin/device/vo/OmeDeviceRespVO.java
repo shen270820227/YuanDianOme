@@ -11,6 +11,7 @@ public class OmeDeviceRespVO {
 
     private Long id;
     private Long homeId;
+    private Long userId;
     private String name;
     private String kind;
     private String deviceType;
@@ -20,6 +21,13 @@ public class OmeDeviceRespVO {
     private Boolean homeDisplay;
     private String sn;
     private String firmware;
+    private String city;
+    private String wifi;
+    private String lens;
+    private String powerLabel;
+    private String doorLabel;
+    private String fridgeName;
+    private LocalDateTime lastEventAt;
     private String status;
     private LocalDateTime createTime;
 

@@ -121,6 +121,15 @@ public class MemberUserDO extends TenantBaseDO {
      */
     private String mark;
 
+    /**
+     * 是否已实名认证
+     */
+    private Boolean realnameVerified;
+    /**
+     * 是否儿童账号
+     */
+    private Boolean childAccount;
+
     // ========== 其它信息 ==========
 
     /**

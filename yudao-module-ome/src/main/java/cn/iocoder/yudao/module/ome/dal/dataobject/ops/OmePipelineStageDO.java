@@ -18,6 +18,8 @@ public class OmePipelineStageDO extends TenantBaseDO {
 
     @TableId
     private Long id;
+    /** 阶段编码：format_check / frame_extract / detect / classify / frame_fusion / state_diff */
+    private String code;
     private String name;
     private Integer okCount;
     private Integer failCount;

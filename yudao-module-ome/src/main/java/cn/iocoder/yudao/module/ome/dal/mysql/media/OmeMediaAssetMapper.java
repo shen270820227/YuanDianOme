@@ -19,4 +19,28 @@ public interface OmeMediaAssetMapper extends BaseMapperX<OmeMediaAssetDO> {
     default List<OmeMediaAssetDO> selectListBySessionId(Long sessionId) {
         return selectList(OmeMediaAssetDO::getSessionId, sessionId);
     }
+
+    default OmeMediaAssetDO selectUploadedKeyframeBySessionId(Long sessionId) {
+        if (sessionId == null) {
+            return null;
+        }
+        return selectOne(new LambdaQueryWrapperX<OmeMediaAssetDO>()
+                .eq(OmeMediaAssetDO::getSessionId, sessionId)
+                .eq(OmeMediaAssetDO::getMediaType, "keyframe")
+                .eq(OmeMediaAssetDO::getStatus, "uploaded")
+                .orderByDesc(OmeMediaAssetDO::getId)
+                .last("LIMIT 1"));
+    }
+
+    default OmeMediaAssetDO selectLatestUploadedKeyframeBySessionIds(List<Long> sessionIds) {
+        if (sessionIds == null || sessionIds.isEmpty()) {
+            return null;
+        }
+        return selectOne(new LambdaQueryWrapperX<OmeMediaAssetDO>()
+                .in(OmeMediaAssetDO::getSessionId, sessionIds)
+                .eq(OmeMediaAssetDO::getMediaType, "keyframe")
+                .eq(OmeMediaAssetDO::getStatus, "uploaded")
+                .orderByDesc(OmeMediaAssetDO::getId)
+                .last("LIMIT 1"));
+    }
 }

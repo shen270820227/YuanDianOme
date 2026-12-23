@@ -23,7 +23,6 @@ public class OmeMessageDO extends TenantBaseDO {
     private String title;
     private String summary;
     private Long deviceId;
-    private Long homeId;
     private Boolean unread;
 
 }

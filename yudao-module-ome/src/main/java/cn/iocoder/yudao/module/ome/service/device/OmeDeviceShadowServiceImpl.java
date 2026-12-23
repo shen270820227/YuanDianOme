@@ -86,6 +86,25 @@ public class OmeDeviceShadowServiceImpl implements OmeDeviceShadowService {
         }
         update.setVersion(shadow.getVersion() == null ? 1 : shadow.getVersion() + 1);
         shadowMapper.updateById(update);
+        // 设备有心跳上报即视为在线，同步更新设备主表，避免设备列表与影子状态不一致
+        OmeDeviceDO deviceUpdate = new OmeDeviceDO();
+        deviceUpdate.setId(deviceId);
+        deviceUpdate.setOnline(true);
+        deviceMapper.updateById(deviceUpdate);
+    }
+
+    @Override
+    public void markOffline(Long deviceId) {
+        OmeDeviceShadowDO shadow = getOrCreateShadow(deviceId);
+        OmeDeviceShadowDO update = new OmeDeviceShadowDO();
+        update.setId(shadow.getId());
+        update.setOnline(false);
+        update.setVersion(shadow.getVersion() == null ? 1 : shadow.getVersion() + 1);
+        shadowMapper.updateById(update);
+        OmeDeviceDO deviceUpdate = new OmeDeviceDO();
+        deviceUpdate.setId(deviceId);
+        deviceUpdate.setOnline(false);
+        deviceMapper.updateById(deviceUpdate);
     }
 
     @Override
@@ -105,6 +124,7 @@ public class OmeDeviceShadowServiceImpl implements OmeDeviceShadowService {
                 .speakerOk(req.getSpeakerOk())
                 .networkOk(req.getNetworkOk())
                 .resultJson(req.getResultJson() != null ? req.getResultJson() : JsonUtils.toJsonString(req))
+                .result(ok ? "pass" : "fail")
                 .build();
         installCheckMapper.insert(check);
         OmeDeviceShadowDO shadow = getOrCreateShadow(deviceId);

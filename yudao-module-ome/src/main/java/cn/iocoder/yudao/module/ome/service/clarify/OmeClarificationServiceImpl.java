@@ -4,21 +4,29 @@ import cn.hutool.core.util.StrUtil;
 import cn.iocoder.yudao.framework.common.util.json.JsonUtils;
 import cn.iocoder.yudao.module.ome.controller.app.clarify.vo.AppOmeClarificationAnswerReqVO;
 import cn.iocoder.yudao.module.ome.dal.dataobject.clarify.OmeClarificationDO;
+import cn.iocoder.yudao.module.ome.dal.dataobject.device.OmeDeviceDO;
 import cn.iocoder.yudao.module.ome.dal.dataobject.home.OmeHomeDO;
 import cn.iocoder.yudao.module.ome.dal.dataobject.inventory.OmeInventoryBeliefDO;
 import cn.iocoder.yudao.module.ome.dal.dataobject.observation.OmeObservationDO;
+import cn.iocoder.yudao.module.ome.dal.dataobject.session.OmeFridgeSessionDO;
 import cn.iocoder.yudao.module.ome.dal.mysql.clarify.OmeClarificationMapper;
+import cn.iocoder.yudao.module.ome.dal.mysql.device.OmeDeviceMapper;
+import cn.iocoder.yudao.module.ome.dal.mysql.inventory.OmeInventoryBeliefMapper;
+import cn.iocoder.yudao.module.ome.dal.mysql.session.OmeFridgeSessionMapper;
 import cn.iocoder.yudao.module.ome.enums.OmeEventTopicConstants;
 import cn.iocoder.yudao.module.ome.framework.config.OmeProperties;
 import cn.iocoder.yudao.module.ome.service.event.OmeDomainEventPublisher;
 import cn.iocoder.yudao.module.ome.service.home.OmeHomeService;
 import cn.iocoder.yudao.module.ome.service.inventory.OmeInventoryBeliefService;
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import jakarta.annotation.Resource;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
 
 import java.time.LocalDateTime;
+import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -40,12 +48,28 @@ public class OmeClarificationServiceImpl implements OmeClarificationService {
     private OmeInventoryBeliefService inventoryBeliefService;
     @Resource
     private OmeDomainEventPublisher eventPublisher;
+    @Resource
+    private OmeFridgeSessionMapper sessionMapper;
+    @Resource
+    private OmeInventoryBeliefMapper beliefMapper;
+    @Resource
+    private OmeDeviceMapper deviceMapper;
 
     @Override
     public List<OmeClarificationDO> getPendingList(Long userId, Long homeId) {
-        Long resolved = homeId != null ? homeId : homeService.getHomeListByUserId(userId).get(0).getId();
+        Long resolved = homeId;
+        if (resolved == null) {
+            List<OmeHomeDO> homes = homeService.getHomeListByUserId(userId);
+            if (homes.isEmpty()) {
+                return Collections.emptyList();
+            }
+            resolved = homes.get(0).getId();
+        }
         homeService.validateHomeAccess(userId, resolved);
-        return clarificationMapper.selectPendingByHomeId(resolved);
+        List<Long> sessionIds = sessionMapper.selectList(new LambdaQueryWrapper<OmeFridgeSessionDO>()
+                        .eq(OmeFridgeSessionDO::getHomeId, resolved))
+                .stream().map(OmeFridgeSessionDO::getId).toList();
+        return clarificationMapper.selectPendingBySessionIds(sessionIds);
     }
 
     @Override
@@ -61,8 +85,9 @@ public class OmeClarificationServiceImpl implements OmeClarificationService {
         String question = confidence >= omeProperties.getConfidence().getMid()
                 ? "刚放进去的是" + observation.getName() + "，对吗？"
                 : "有一件物品没看清，可以告诉我是什么吗？";
+        Long homeId = resolveObservationHomeId(observation, belief);
         OmeClarificationDO clarification = OmeClarificationDO.builder()
-                .homeId(observation.getHomeId())
+                .deviceId(observation.getDeviceId())
                 .sessionId(observation.getSessionId())
                 .beliefId(belief != null ? belief.getId() : null)
                 .question(question)
@@ -71,11 +96,11 @@ public class OmeClarificationServiceImpl implements OmeClarificationService {
                 .status("pending")
                 .build();
         clarificationMapper.insert(clarification);
-        eventPublisher.publish(OmeEventTopicConstants.CLARIFICATION_REQUESTED, null, Map.of(
-                "clarificationId", clarification.getId(),
-                "homeId", clarification.getHomeId(),
-                "channel", "app"
-        ));
+        Map<String, Object> payload = new LinkedHashMap<>();
+        payload.put("clarificationId", clarification.getId());
+        payload.put("homeId", homeId);
+        payload.put("channel", "app");
+        eventPublisher.publish(OmeEventTopicConstants.CLARIFICATION_REQUESTED, null, payload);
     }
 
     @Override
@@ -85,13 +110,19 @@ public class OmeClarificationServiceImpl implements OmeClarificationService {
         if (clarification == null) {
             throw exception(CLARIFICATION_NOT_EXISTS);
         }
-        homeService.validateHomeAccess(userId, clarification.getHomeId());
+        Long homeId = resolveClarificationHomeId(clarification);
+        if (homeId == null) {
+            throw exception(CLARIFICATION_NOT_EXISTS);
+        }
+        homeService.validateHomeAccess(userId, homeId);
         if (!"pending".equals(clarification.getStatus())) {
             throw exception(CLARIFICATION_ALREADY_ANSWERED);
         }
         String answer = reqVO.getAnswer();
         boolean unsure = "unsure".equalsIgnoreCase(answer);
-        boolean accepted = "yes".equalsIgnoreCase(answer) || "对".equals(answer);
+        boolean rejected = "no".equalsIgnoreCase(answer) || "不对".equals(answer);
+        boolean named = !unsure && !rejected && !"yes".equalsIgnoreCase(answer) && !"对".equals(answer);
+        boolean accepted = !unsure && !rejected;
         OmeClarificationDO update = new OmeClarificationDO();
         update.setId(id);
         update.setStatus(unsure ? "skipped" : "answered");
@@ -101,9 +132,53 @@ public class OmeClarificationServiceImpl implements OmeClarificationService {
         update.setChannel(StrUtil.blankToDefault(reqVO.getChannel(), clarification.getChannel()));
         clarificationMapper.updateById(update);
         if (!unsure && clarification.getBeliefId() != null) {
-            inventoryBeliefService.confirmBelief(clarification.getBeliefId(), accepted);
+            inventoryBeliefService.confirmBelief(clarification.getBeliefId(), accepted, named ? answer : null);
         }
         eventPublisher.publish(OmeEventTopicConstants.CLARIFICATION_ANSWERED, null, Map.of(
                 "clarificationId", id, "answer", answer));
+    }
+
+    /**
+     * 待确认记录不再保存 home_id，按会话/信念/设备任一关联派生家庭上下文。
+     */
+    private Long resolveClarificationHomeId(OmeClarificationDO clarification) {
+        if (clarification.getSessionId() != null) {
+            OmeFridgeSessionDO session = sessionMapper.selectById(clarification.getSessionId());
+            if (session != null && session.getHomeId() != null) {
+                return session.getHomeId();
+            }
+        }
+        if (clarification.getBeliefId() != null) {
+            OmeInventoryBeliefDO belief = beliefMapper.selectById(clarification.getBeliefId());
+            if (belief != null && belief.getHomeId() != null) {
+                return belief.getHomeId();
+            }
+        }
+        if (clarification.getDeviceId() != null) {
+            OmeDeviceDO device = deviceMapper.selectById(clarification.getDeviceId());
+            if (device != null) {
+                return device.getHomeId();
+            }
+        }
+        return null;
+    }
+
+    private Long resolveObservationHomeId(OmeObservationDO observation, OmeInventoryBeliefDO belief) {
+        if (observation.getSessionId() != null) {
+            OmeFridgeSessionDO session = sessionMapper.selectById(observation.getSessionId());
+            if (session != null && session.getHomeId() != null) {
+                return session.getHomeId();
+            }
+        }
+        if (belief != null && belief.getHomeId() != null) {
+            return belief.getHomeId();
+        }
+        if (observation.getDeviceId() != null) {
+            OmeDeviceDO device = deviceMapper.selectById(observation.getDeviceId());
+            if (device != null) {
+                return device.getHomeId();
+            }
+        }
+        return null;
     }
 }

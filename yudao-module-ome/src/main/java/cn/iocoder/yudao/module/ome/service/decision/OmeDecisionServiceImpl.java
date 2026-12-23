@@ -1,8 +1,11 @@
 package cn.iocoder.yudao.module.ome.service.decision;
 
 import cn.hutool.core.util.StrUtil;
+import cn.iocoder.yudao.module.ome.dal.dataobject.home.OmeHomeDO;
 import cn.iocoder.yudao.module.ome.dal.dataobject.inventory.OmeInventoryBeliefDO;
+import cn.iocoder.yudao.module.ome.service.home.OmeHomeService;
 import cn.iocoder.yudao.module.ome.service.inventory.OmeInventoryBeliefService;
+import cn.iocoder.yudao.module.ome.service.ops.OmeQuotaService;
 import jakarta.annotation.Resource;
 import org.springframework.stereotype.Service;
 
@@ -24,10 +27,25 @@ public class OmeDecisionServiceImpl implements OmeDecisionService {
 
     @Resource
     private OmeInventoryBeliefService inventoryBeliefService;
+    @Resource
+    private OmeHomeService homeService;
+    @Resource
+    private OmeQuotaService quotaService;
 
     @Override
     public List<Map<String, Object>> dailySuggestions(Long userId, Long homeId) {
-        List<OmeInventoryBeliefDO> inventory = inventoryBeliefService.getInventory(userId, homeId, null);
+        Long resolvedHomeId = resolveHomeId(userId, homeId);
+        // 菜谱生成配额：超限后降级返回本地模板答案
+        if (!quotaService.consume(resolvedHomeId, "recipe")) {
+            List<Map<String, Object>> fallback = new ArrayList<>();
+            fallback.add(Map.of(
+                    "title", "本月菜谱生成配额已用尽，已降级为本地模板答案",
+                    "reason", "下月自动恢复，或查看冰箱现有食材",
+                    "confidence", 0
+            ));
+            return fallback;
+        }
+        List<OmeInventoryBeliefDO> inventory = inventoryBeliefService.getInventory(userId, resolvedHomeId, null);
         List<Map<String, Object>> result = new ArrayList<>();
         inventory.stream()
                 .filter(item -> item.getExpireAt() != null)
@@ -45,8 +63,9 @@ public class OmeDecisionServiceImpl implements OmeDecisionService {
 
     @Override
     public Map<String, Object> checkDish(Long userId, Long homeId, String dishName) {
+        Long resolvedHomeId = resolveHomeId(userId, homeId);
         List<String> needed = DISH_INGREDIENTS.getOrDefault(StrUtil.blankToDefault(dishName, ""), List.of());
-        Set<String> have = inventoryBeliefService.getInventory(userId, homeId, null).stream()
+        Set<String> have = inventoryBeliefService.getInventory(userId, resolvedHomeId, null).stream()
                 .map(OmeInventoryBeliefDO::getName)
                 .collect(Collectors.toSet());
         List<String> present = needed.stream().filter(have::contains).toList();
@@ -58,5 +77,13 @@ public class OmeDecisionServiceImpl implements OmeDecisionService {
         result.put("missing", missing);
         result.put("note", "基于 InventoryBelief，未覆盖区域不视为没有");
         return result;
+    }
+
+    private Long resolveHomeId(Long userId, Long homeId) {
+        if (homeId != null) {
+            return homeId;
+        }
+        List<OmeHomeDO> homes = homeService.getHomeListByUserId(userId);
+        return homes.get(0).getId();
     }
 }

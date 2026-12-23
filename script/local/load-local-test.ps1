@@ -7,8 +7,13 @@ if (-not (Test-Path $sqlFile)) {
     throw "未找到本地打桩文件：$sqlFile。请先在 sql/local/ 放置 ome-local-test.sql。"
 }
 
-$mysql = Get-Command mysql -ErrorAction SilentlyContinue
-if (-not $mysql) {
+$mysqlCmd = Get-Command mysql -ErrorAction SilentlyContinue
+$mysqlExe = $null
+if ($mysqlCmd) {
+    $mysqlExe = $mysqlCmd.Source
+} elseif (Test-Path 'D:\YuanDianOme\tools\mysql\bin\mysql.exe') {
+    $mysqlExe = 'D:\YuanDianOme\tools\mysql\bin\mysql.exe'
+} else {
     throw "未找到 mysql 客户端。请先安装 MySQL 客户端，或手动导入 $sqlFile。"
 }
 
@@ -19,7 +24,9 @@ $database = if ($env:OME_MYSQL_DATABASE) { $env:OME_MYSQL_DATABASE } else { 'ruo
 $password = if ($env:OME_MYSQL_PASSWORD) { $env:OME_MYSQL_PASSWORD } else { '123456' }
 
 Write-Host "正在导入本地打桩数据到 ${hostName}:${port}/${database}"
-Get-Content -Raw -Encoding UTF8 $sqlFile | & $mysql.Source --host=$hostName --port=$port --user=$user --password=$password --default-character-set=utf8mb4 $database
+# 使用 mysql source，避免 Windows PowerShell 管道把 UTF-8 中文转成问号
+$sourcePath = ($sqlFile -replace '\\', '/')
+& $mysqlExe --host=$hostName --port=$port --user=$user --password=$password --protocol=tcp --default-character-set=utf8mb4 $database --execute="source $sourcePath"
 if ($LASTEXITCODE -ne 0) {
     throw "导入失败，mysql 退出码 $LASTEXITCODE"
 }

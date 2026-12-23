@@ -6,6 +6,8 @@ import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
 import lombok.*;
 
+import java.time.LocalDateTime;
+
 @TableName("ome_ticket")
 @KeySequence("ome_ticket_seq")
 @Data
@@ -19,8 +21,15 @@ public class OmeTicketDO extends TenantBaseDO {
     @TableId
     private Long id;
     private String ticketNo;
-    private Long homeId;
+    /** 提单账号编号 */
+    private Long userId;
+    /** 关联设备编号（可选） */
+    private Long deviceId;
     private String type;
     private String detail;
+    /** 工单状态：open / processing / done */
     private String status;
+    private String assignee;
+    private LocalDateTime resolvedAt;
+    private String resolution;
 }

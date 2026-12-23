@@ -6,6 +6,8 @@ import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
 import lombok.*;
 
+import java.time.LocalDateTime;
+
 @TableName("ome_pipeline_job")
 @KeySequence("ome_pipeline_job_seq")
 @Data
@@ -21,9 +23,15 @@ public class OmePipelineJobDO extends TenantBaseDO {
     private String jobNo;
     private Long sessionId;
     private String sessionNo;
-    private Long homeId;
+    /** 当前阶段编码，对应 ome_pipeline_stage.code 或管道内置阶段 */
     private String stage;
+    /** 任务状态：queued / processing / done / retry / failed */
     private String status;
     private String modelVersion;
-    private String costText;
+    /** 处理耗时（毫秒） */
+    private Integer durationMs;
+    private LocalDateTime startedAt;
+    private LocalDateTime finishedAt;
+    private Integer attempts;
+    private String errorCode;
 }

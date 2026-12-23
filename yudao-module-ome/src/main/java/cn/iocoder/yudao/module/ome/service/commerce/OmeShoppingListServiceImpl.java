@@ -48,7 +48,7 @@ public class OmeShoppingListServiceImpl implements OmeShoppingListService {
         homeService.validateHomeAccess(userId, resolved);
         OmeShoppingListDO list = shoppingListMapper.selectOpenByHomeId(resolved);
         if (list == null) {
-            list = OmeShoppingListDO.builder().homeId(resolved).status("open").build();
+            list = OmeShoppingListDO.builder().homeId(resolved).userId(userId).status("open").build();
             shoppingListMapper.insert(list);
         }
         if (CollUtil.isNotEmpty(missing)) {

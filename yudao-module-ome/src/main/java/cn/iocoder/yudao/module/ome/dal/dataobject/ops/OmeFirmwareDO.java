@@ -22,7 +22,9 @@ public class OmeFirmwareDO extends TenantBaseDO {
     private Long id;
     private String version;
     private String note;
-    private String coverage;
+    /** 推送覆盖率（百分比 0-100） */
+    private Integer coveragePct;
+    /** 发布状态：gray / full */
     private String status;
     private LocalDate publishedAt;
 }

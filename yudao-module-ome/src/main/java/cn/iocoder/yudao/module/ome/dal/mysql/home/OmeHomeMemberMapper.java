@@ -11,13 +11,31 @@ import java.util.List;
 public interface OmeHomeMemberMapper extends BaseMapperX<OmeHomeMemberDO> {
 
     default List<OmeHomeMemberDO> selectListByUserId(Long userId) {
-        return selectList(OmeHomeMemberDO::getUserId, userId);
+        return selectList(new LambdaQueryWrapperX<OmeHomeMemberDO>()
+                .eq(OmeHomeMemberDO::getUserId, userId)
+                .eq(OmeHomeMemberDO::getStatus, "active"));
     }
 
     default OmeHomeMemberDO selectByHomeIdAndUserId(Long homeId, Long userId) {
         return selectOne(new LambdaQueryWrapperX<OmeHomeMemberDO>()
                 .eq(OmeHomeMemberDO::getHomeId, homeId)
-                .eq(OmeHomeMemberDO::getUserId, userId));
+                .eq(OmeHomeMemberDO::getUserId, userId)
+                .eq(OmeHomeMemberDO::getStatus, "active"));
+    }
+
+    default List<OmeHomeMemberDO> selectListByHomeId(Long homeId) {
+        return selectList(new LambdaQueryWrapperX<OmeHomeMemberDO>()
+                .eq(OmeHomeMemberDO::getHomeId, homeId)
+                .eq(OmeHomeMemberDO::getStatus, "active"));
+    }
+
+    default void deleteByUserId(Long userId) {
+        delete(OmeHomeMemberDO::getUserId, userId);
+    }
+
+    default void deleteByHomeId(Long homeId) {
+        delete(new LambdaQueryWrapperX<OmeHomeMemberDO>()
+                .eq(OmeHomeMemberDO::getHomeId, homeId));
     }
 
 }

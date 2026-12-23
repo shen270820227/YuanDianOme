@@ -16,10 +16,9 @@ public class AppAuthRegisterReqVO {
     @Mobile
     private String mobile;
 
-    @Schema(description = "手机验证码", requiredMode = Schema.RequiredMode.REQUIRED, example = "123456")
-    @NotBlank(message = "手机验证码不能为空")
+    @Schema(description = "手机验证码。本地联调可不传，传入时仍按短信校验", example = "123456")
     @Length(min = 4, max = 6, message = "手机验证码长度为 4-6 位")
-    @Pattern(regexp = "^[0-9]+$", message = "手机验证码必须都是数字")
+    @Pattern(regexp = "^[0-9]*$", message = "手机验证码必须都是数字")
     private String code;
 
     @Schema(description = "昵称", example = "芋艿")

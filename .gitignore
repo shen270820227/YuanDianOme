@@ -63,3 +63,5 @@ application-my.yaml
 /sql/local/*
 !/sql/local/.gitkeep
 /data/
+/logs/
+/yudao-server/data/

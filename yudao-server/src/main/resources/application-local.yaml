@@ -263,6 +263,14 @@ yudao:
     miniprogram-state: developer # 跳转小程序类型：开发版为 “developer”；体验版为 “trial”为；正式版为 “formal”
   tencent-lbs-key: ${TENCENT_LBS_KEY:} # QQ 地图的密钥 https://lbs.qq.com/service/staticV2/staticGuide/staticDoc
 
+# 本地联调设备接入密钥；上线请改用环境变量 OME_DEVICE_INGEST_SECRET
+ome:
+  device:
+    ingest-secret: ${OME_DEVICE_INGEST_SECRET:local-dev-secret}
+  media:
+    # 回看/抓拍服务地址：后端通过同源代理访问本地回看服务，固定使用本机回环地址即可
+    replay-base-url: ${OME_REPLAY_BASE_URL:http://127.0.0.1:3000}
+
 justauth:
   enabled: true
   type:

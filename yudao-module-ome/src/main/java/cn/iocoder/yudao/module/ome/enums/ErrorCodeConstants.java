@@ -11,10 +11,13 @@ public interface ErrorCodeConstants {
 
     ErrorCode HOME_NOT_EXISTS = new ErrorCode(1_020_000_000, "家庭空间不存在");
     ErrorCode HOME_FORBIDDEN = new ErrorCode(1_020_000_001, "无权访问该家庭空间");
+    ErrorCode HOME_NAME_EXISTS = new ErrorCode(1_020_000_002, "家庭名称已存在");
 
     ErrorCode DEVICE_NOT_EXISTS = new ErrorCode(1_020_001_000, "设备不存在");
     ErrorCode DEVICE_FORBIDDEN = new ErrorCode(1_020_001_001, "无权访问该设备");
     ErrorCode DEVICE_INGEST_UNAUTHORIZED = new ErrorCode(1_020_001_002, "设备接入密钥无效");
+    ErrorCode HOME_ALREADY_HAS_DEVICE = new ErrorCode(1_020_001_003, "该家庭已绑定设备，一个家庭只能绑定一个设备");
+    ErrorCode DEVICE_SN_EXISTS = new ErrorCode(1_020_001_004, "设备序列号已存在");
 
     ErrorCode FRIDGE_MODEL_NOT_EXISTS = new ErrorCode(1_020_002_001, "冰箱型号不存在");
 
@@ -39,4 +42,12 @@ public interface ErrorCodeConstants {
     ErrorCode PIPELINE_JOB_NOT_EXISTS = new ErrorCode(1_020_008_004, "识别任务不存在");
     ErrorCode PIPELINE_DLQ_NOT_EXISTS = new ErrorCode(1_020_008_005, "死信任务不存在");
     ErrorCode SUBSCRIPTION_NOT_EXISTS = new ErrorCode(1_020_008_006, "订阅不存在");
+
+    ErrorCode ADMIN_ROLE_NOT_EXISTS = new ErrorCode(1_020_009_000, "角色不存在");
+    ErrorCode ADMIN_ROLE_PROTECTED = new ErrorCode(1_020_009_001, "内置角色不允许在运营后台修改");
+    ErrorCode ADMIN_ROLE_IN_USE = new ErrorCode(1_020_009_002, "角色仍被账号使用，请先调整账号角色");
+    ErrorCode ADMIN_ROLE_NOT_ASSIGNABLE = new ErrorCode(1_020_009_003, "包含不可分配的角色");
+    ErrorCode ADMIN_STAFF_NOT_EXISTS = new ErrorCode(1_020_009_004, "运营账号不存在");
+    ErrorCode ADMIN_STAFF_PROTECTED = new ErrorCode(1_020_009_005, "超级管理员账号不允许在此修改或删除");
+    ErrorCode ADMIN_STAFF_SELF_PROTECTED = new ErrorCode(1_020_009_006, "不能停用或删除当前登录账号");
 }

@@ -30,8 +30,8 @@ public class OmeFridgeSessionDO extends TenantBaseDO {
     private LocalDateTime closedAt;
     private LocalDateTime deviceOpenedAt;
     private LocalDateTime deviceClosedAt;
+    /** 媒体状态：none / uploading / uploaded / deleted / failed */
     private String mediaStatus;
-    private Integer observationCount;
     private String modelVersion;
     private String failReason;
 }

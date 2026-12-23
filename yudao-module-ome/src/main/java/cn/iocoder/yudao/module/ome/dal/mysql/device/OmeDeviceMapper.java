@@ -24,7 +24,15 @@ public interface OmeDeviceMapper extends BaseMapperX<OmeDeviceDO> {
     default List<OmeDeviceDO> selectListByHomeIds(Collection<Long> homeIds) {
         return selectList(new LambdaQueryWrapperX<OmeDeviceDO>()
                 .inIfPresent(OmeDeviceDO::getHomeId, homeIds)
+                .eq(OmeDeviceDO::getStatus, "bound")
+                .ne(OmeDeviceDO::getKind, "camera")
                 .orderByDesc(OmeDeviceDO::getId));
+    }
+
+    default List<OmeDeviceDO> selectListByHomeId(Long homeId) {
+        return selectList(new LambdaQueryWrapperX<OmeDeviceDO>()
+                .eq(OmeDeviceDO::getHomeId, homeId)
+                .eq(OmeDeviceDO::getStatus, "bound"));
     }
 
     default OmeDeviceDO selectBySn(String sn) {

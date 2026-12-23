@@ -19,6 +19,8 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.util.List;
+
 import static cn.iocoder.yudao.framework.common.pojo.CommonResult.success;
 
 @Tag(name = "管理后台 - 设备")
@@ -35,7 +37,9 @@ public class OmeDeviceController {
     @PreAuthorize("@ss.hasPermission('ome:device:query')")
     public CommonResult<PageResult<OmeDeviceRespVO>> getDevicePage(@Valid OmeDevicePageReqVO reqVO) {
         PageResult<OmeDeviceDO> pageResult = deviceService.getDevicePage(reqVO);
-        return success(BeanUtils.toBean(pageResult, OmeDeviceRespVO.class));
+        List<OmeDeviceRespVO> list = pageResult.getList().stream()
+                .map(deviceService::toDeviceRespVO).toList();
+        return success(new PageResult<>(list, pageResult.getTotal()));
     }
 
     @GetMapping("/get")
@@ -43,7 +47,7 @@ public class OmeDeviceController {
     @Parameter(name = "id", description = "编号", required = true)
     @PreAuthorize("@ss.hasPermission('ome:device:query')")
     public CommonResult<OmeDeviceRespVO> getDevice(@RequestParam("id") Long id) {
-        return success(BeanUtils.toBean(deviceService.getDevice(id), OmeDeviceRespVO.class));
+        return success(deviceService.toDeviceRespVO(deviceService.getDevice(id)));
     }
 
 }

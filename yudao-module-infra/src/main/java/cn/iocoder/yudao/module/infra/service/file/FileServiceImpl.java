@@ -414,4 +414,16 @@ public class FileServiceImpl implements FileService {
         return fileMapper.selectLatestByConfigIdAndPath(configId, path);
     }
 
+    @Override
+    public void deleteFileByPath(String path) throws Exception {
+        FilePathUtils.validatePath(path);
+        FileClient client = fileConfigService.getMasterFileClient();
+        Assert.notNull(client, "客户端(master) 不能为空");
+        client.delete(path);
+        FileDO file = fileMapper.selectLatestByConfigIdAndPath(client.getId(), path);
+        if (file != null) {
+            fileMapper.deleteById(file.getId());
+        }
+    }
+
 }

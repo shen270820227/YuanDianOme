@@ -10,4 +10,6 @@ public interface OmeMessageService {
 
     void markRead(Long userId, Long id);
 
+    void markAllRead(Long userId);
+
 }

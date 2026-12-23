@@ -21,4 +21,7 @@ public class AppOmeDeviceSaveReqVO {
     @Schema(description = "摆放位置", example = "厨房")
     private String room;
 
+    @Schema(description = "冰箱型号编号")
+    private Long modelId;
+
 }

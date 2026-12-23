@@ -37,4 +37,10 @@ public class AppMemberUserUpdateReqVO {
     @Schema(description = "生日，毫秒时间戳", example = "1786032000000")
     private LocalDateTime birthday;
 
+    @Schema(description = "是否已实名认证", example = "true")
+    private Boolean realnameVerified;
+
+    @Schema(description = "是否儿童账号", example = "false")
+    private Boolean childAccount;
+
 }

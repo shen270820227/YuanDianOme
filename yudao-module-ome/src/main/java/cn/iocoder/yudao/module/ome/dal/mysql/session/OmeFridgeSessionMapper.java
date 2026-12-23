@@ -18,4 +18,20 @@ public interface OmeFridgeSessionMapper extends BaseMapperX<OmeFridgeSessionDO> 
                 .orderByDesc(OmeFridgeSessionDO::getId)
                 .last("LIMIT 1"));
     }
+
+    default OmeFridgeSessionDO selectLatestOpenByDeviceId(Long deviceId) {
+        return selectOne(new LambdaQueryWrapperX<OmeFridgeSessionDO>()
+                .eq(OmeFridgeSessionDO::getDeviceId, deviceId)
+                .isNull(OmeFridgeSessionDO::getClosedAt)
+                .orderByDesc(OmeFridgeSessionDO::getId)
+                .last("LIMIT 1"));
+    }
+
+    default OmeFridgeSessionDO selectLatestByDeviceId(Long deviceId) {
+        return selectOne(new LambdaQueryWrapperX<OmeFridgeSessionDO>()
+                .eq(OmeFridgeSessionDO::getDeviceId, deviceId)
+                .orderByDesc(OmeFridgeSessionDO::getOpenedAt)
+                .orderByDesc(OmeFridgeSessionDO::getId)
+                .last("LIMIT 1"));
+    }
 }

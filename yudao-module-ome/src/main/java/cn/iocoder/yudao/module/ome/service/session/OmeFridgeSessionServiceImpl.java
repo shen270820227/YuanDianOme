@@ -11,9 +11,11 @@ import cn.iocoder.yudao.module.ome.dal.mysql.device.OmeDeviceShadowMapper;
 import cn.iocoder.yudao.module.ome.dal.mysql.session.OmeFridgeSessionMapper;
 import cn.iocoder.yudao.module.ome.enums.OmeEventTopicConstants;
 import cn.iocoder.yudao.module.ome.enums.OmeSessionStatusEnum;
+import cn.iocoder.yudao.module.ome.service.admin.OmeOpsSettingService;
 import cn.iocoder.yudao.module.ome.service.device.OmeDeviceService;
 import cn.iocoder.yudao.module.ome.service.device.OmeDeviceShadowService;
 import cn.iocoder.yudao.module.ome.service.event.OmeDomainEventPublisher;
+import cn.iocoder.yudao.module.ome.service.guard.OmeAlertService;
 import cn.iocoder.yudao.module.ome.service.home.OmeHomeService;
 import cn.iocoder.yudao.module.ome.service.pipeline.OmeVisionPipelineService;
 import jakarta.annotation.Resource;
@@ -21,7 +23,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
 
+import java.time.Duration;
 import java.time.LocalDateTime;
+import java.util.LinkedHashMap;
 import java.util.Map;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
@@ -32,6 +36,9 @@ import static cn.iocoder.yudao.module.ome.enums.ErrorCodeConstants.SESSION_ZONE_
 @Service
 @Validated
 public class OmeFridgeSessionServiceImpl implements OmeFridgeSessionService {
+
+    /** 忘关门告警阈值：冷藏门持续开启达到该秒数后告警 */
+    private static final long DOOR_OPEN_TIMEOUT_SECONDS = 90L;
 
     @Resource
     private OmeFridgeSessionMapper sessionMapper;
@@ -49,6 +56,10 @@ public class OmeFridgeSessionServiceImpl implements OmeFridgeSessionService {
     private OmeDomainEventPublisher eventPublisher;
     @Resource
     private OmeVisionPipelineService visionPipelineService;
+    @Resource
+    private OmeOpsSettingService opsSettingService;
+    @Resource
+    private OmeAlertService alertService;
 
     @Override
     @Transactional(rollbackFor = Exception.class)
@@ -64,13 +75,21 @@ public class OmeFridgeSessionServiceImpl implements OmeFridgeSessionService {
         String doorState = "heartbeat".equals(reqVO.getType()) ? null
                 : "door_opened".equals(reqVO.getType()) ? "open"
                 : "door_closed".equals(reqVO.getType()) ? "closed" : null;
-        shadowService.markHeartbeat(device.getId(), doorState, reqVO.getPower(), reqVO.getBattery(), null);
+        if ("last_gasp".equals(reqVO.getType())) {
+            // 断电离线事件不再把设备标成在线
+            shadowService.markOffline(device.getId());
+        } else {
+            shadowService.markHeartbeat(device.getId(), doorState, reqVO.getPower(), reqVO.getBattery(), null);
+        }
         eventPublisher.publish(OmeEventTopicConstants.DEVICE_EVENT, reqVO.getEventId(), Map.of(
                 "deviceId", device.getId(),
                 "homeId", device.getHomeId(),
                 "type", reqVO.getType(),
                 "zone", zone
         ));
+
+        handlePowerEvent(device, reqVO);
+        handleDoorAlertOnHeartbeat(device, reqVO);
 
         if ("door_opened".equals(reqVO.getType())) {
             return openSession(device, reqVO, zone);
@@ -79,6 +98,60 @@ public class OmeFridgeSessionServiceImpl implements OmeFridgeSessionService {
             return closeSession(device, reqVO);
         }
         return null;
+    }
+
+    private void handlePowerEvent(OmeDeviceDO device, AppOmeDeviceEventReqVO reqVO) {
+        if (!"power".equals(reqVO.getType()) && !"last_gasp".equals(reqVO.getType())) {
+            return;
+        }
+        if (!opsSettingService.isPowerAlertEnabled()) {
+            // 停电告警开关关闭时不产生告警，供电恢复时仍关闭历史未处理告警
+            if ("power".equals(reqVO.getType()) && "wall_usb".equalsIgnoreCase(reqVO.getPower())) {
+                alertService.closeOpenAlerts(device.getId(), "offline");
+            }
+            return;
+        }
+        boolean restored = "power".equals(reqVO.getType()) && "wall_usb".equalsIgnoreCase(reqVO.getPower());
+        if (restored) {
+            alertService.closeOpenAlerts(device.getId(), "offline");
+            return;
+        }
+        String power = StrUtil.blankToDefault(reqVO.getPower(), "");
+        String detail;
+        if ("last_gasp".equals(reqVO.getType())) {
+            detail = "设备上报断电离线（last_gasp），请检查供电";
+        } else if ("battery".equalsIgnoreCase(power)) {
+            detail = "设备已切换为电池供电，请检查供电";
+        } else {
+            detail = "设备上报供电异常，请检查供电";
+        }
+        Map<String, Object> payload = new LinkedHashMap<>();
+        payload.put("eventType", reqVO.getType());
+        payload.put("power", power);
+        if (reqVO.getBattery() != null) {
+            payload.put("battery", reqVO.getBattery());
+        }
+        alertService.raiseAlert(device.getHomeId(), device.getId(), "offline", "critical", detail, payload);
+    }
+
+    private void handleDoorAlertOnHeartbeat(OmeDeviceDO device, AppOmeDeviceEventReqVO reqVO) {
+        if (!"heartbeat".equals(reqVO.getType()) || !opsSettingService.isDoorAlertEnabled()) {
+            return;
+        }
+        OmeFridgeSessionDO open = sessionMapper.selectLatestOpenByDeviceId(device.getId());
+        if (open == null || open.getOpenedAt() == null) {
+            return;
+        }
+        long seconds = Duration.between(open.getOpenedAt(), LocalDateTime.now()).getSeconds();
+        if (seconds < DOOR_OPEN_TIMEOUT_SECONDS) {
+            return;
+        }
+        Map<String, Object> payload = new LinkedHashMap<>();
+        payload.put("sessionNo", StrUtil.blankToDefault(open.getSessionNo(), ""));
+        payload.put("openSeconds", seconds);
+        alertService.raiseAlert(device.getHomeId(), device.getId(), "door_open_timeout", "warn",
+                "冷藏门已开启超过 " + DOOR_OPEN_TIMEOUT_SECONDS + " 秒未关闭（已开启 " + seconds + " 秒）",
+                payload);
     }
 
     private OmeFridgeSessionDO openSession(OmeDeviceDO device, AppOmeDeviceEventReqVO reqVO, String zone) {
@@ -112,13 +185,26 @@ public class OmeFridgeSessionServiceImpl implements OmeFridgeSessionService {
         if (session == null) {
             throw exception(SESSION_NOT_EXISTS);
         }
+        LocalDateTime closedAt = LocalDateTime.now();
         OmeFridgeSessionDO update = new OmeFridgeSessionDO();
         update.setId(session.getId());
-        update.setClosedAt(LocalDateTime.now());
+        update.setClosedAt(closedAt);
         update.setStatus(OmeSessionStatusEnum.PROCESSING.getStatus());
         sessionMapper.updateById(update);
-        session.setClosedAt(update.getClosedAt());
+        session.setClosedAt(closedAt);
         session.setStatus(update.getStatus());
+        // 忘关门提醒：若关门时本次开启已达到阈值且之前未告警，补一条超时告警记录
+        if (opsSettingService.isDoorAlertEnabled() && session.getOpenedAt() != null) {
+            long seconds = Duration.between(session.getOpenedAt(), closedAt).getSeconds();
+            if (seconds >= DOOR_OPEN_TIMEOUT_SECONDS) {
+                Map<String, Object> payload = new LinkedHashMap<>();
+                payload.put("sessionNo", StrUtil.blankToDefault(session.getSessionNo(), ""));
+                payload.put("openSeconds", seconds);
+                alertService.raiseAlert(device.getHomeId(), device.getId(), "door_open_timeout", "warn",
+                        "本次冷藏门开启 " + seconds + " 秒，超过 " + DOOR_OPEN_TIMEOUT_SECONDS + " 秒未关门阈值",
+                        payload);
+            }
+        }
         visionPipelineService.processSession(session.getId());
         return sessionMapper.selectById(session.getId());
     }

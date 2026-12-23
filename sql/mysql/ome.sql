@@ -35,8 +35,9 @@ CREATE TABLE `ome_home_member` (
   `update_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
   `deleted` bit(1) NOT NULL DEFAULT b'0' COMMENT '是否删除',
   `tenant_id` bigint NOT NULL DEFAULT 0 COMMENT '租户编号',
+  `active_key` varchar(64) GENERATED ALWAYS AS (IF(`deleted` = b'0', CONCAT(`home_id`, ':', `user_id`), NULL)) STORED COMMENT '未删除记录唯一键',
   PRIMARY KEY (`id`),
-  UNIQUE KEY `uk_home_user` (`home_id`, `user_id`, `deleted`)
+  UNIQUE KEY `uk_home_user_active` (`active_key`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='家庭成员';
 
 -- ========== 设备与影子 ==========
@@ -59,14 +60,16 @@ CREATE TABLE `ome_fridge_model` (
   `update_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
   `deleted` bit(1) NOT NULL DEFAULT b'0' COMMENT '是否删除',
   `tenant_id` bigint NOT NULL DEFAULT 0 COMMENT '租户编号',
+  `sku_active` varchar(128) GENERATED ALWAYS AS (IF(`deleted` = b'0', `sku_code`, NULL)) STORED COMMENT '未删除记录唯一键',
   PRIMARY KEY (`id`),
-  UNIQUE KEY `uk_sku_code` (`sku_code`, `deleted`)
+  UNIQUE KEY `uk_sku_active` (`sku_active`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='冰箱型号';
 
 DROP TABLE IF EXISTS `ome_device`;
 CREATE TABLE `ome_device` (
   `id` bigint NOT NULL AUTO_INCREMENT COMMENT '编号',
-  `home_id` bigint NOT NULL COMMENT '家庭编号',
+  `home_id` bigint NULL DEFAULT NULL COMMENT '所属家庭编号；解绑后置空',
+  `user_id` bigint NULL DEFAULT NULL COMMENT '所属账号编号（绑定账号）；解绑后置空',
   `name` varchar(64) NOT NULL COMMENT '设备名称',
   `kind` varchar(32) NOT NULL DEFAULT 'ome' COMMENT '设备类型：ome / fridge / camera / cabinet',
   `device_type` varchar(32) NOT NULL DEFAULT 'fridge_module' COMMENT '架构设备类型：fridge_module / cabinet',
@@ -78,6 +81,7 @@ CREATE TABLE `ome_device` (
   `firmware` varchar(32) NULL DEFAULT NULL COMMENT '固件版本',
   `cert_fingerprint` varchar(128) NULL DEFAULT NULL COMMENT '证书指纹',
   `bound_at` datetime NULL DEFAULT NULL COMMENT '绑定时间',
+  `unbind_at` datetime NULL DEFAULT NULL COMMENT '解绑时间',
   `status` varchar(16) NOT NULL DEFAULT 'bound' COMMENT 'bound / unbound / revoked',
   `creator` varchar(64) NULL DEFAULT '' COMMENT '创建者',
   `create_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
@@ -85,9 +89,11 @@ CREATE TABLE `ome_device` (
   `update_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
   `deleted` bit(1) NOT NULL DEFAULT b'0' COMMENT '是否删除',
   `tenant_id` bigint NOT NULL DEFAULT 0 COMMENT '租户编号',
+  `sn_active` varchar(64) GENERATED ALWAYS AS (IF(`deleted` = b'0' AND `sn` IS NOT NULL, `sn`, NULL)) STORED COMMENT '未删除记录序列号唯一键',
   PRIMARY KEY (`id`),
   KEY `idx_home_id` (`home_id`),
-  KEY `idx_sn` (`sn`)
+  KEY `idx_user_id` (`user_id`),
+  UNIQUE KEY `uk_sn_active` (`sn_active`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='家庭设备';
 
 DROP TABLE IF EXISTS `ome_device_shadow`;
@@ -110,8 +116,9 @@ CREATE TABLE `ome_device_shadow` (
   `update_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
   `deleted` bit(1) NOT NULL DEFAULT b'0' COMMENT '是否删除',
   `tenant_id` bigint NOT NULL DEFAULT 0 COMMENT '租户编号',
+  `device_active` bigint GENERATED ALWAYS AS (IF(`deleted` = b'0', `device_id`, NULL)) STORED COMMENT '未删除记录设备唯一键',
   PRIMARY KEY (`id`),
-  UNIQUE KEY `uk_device_id` (`device_id`, `deleted`)
+  UNIQUE KEY `uk_device_active` (`device_active`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='设备影子';
 
 DROP TABLE IF EXISTS `ome_install_check`;
@@ -124,6 +131,7 @@ CREATE TABLE `ome_install_check` (
   `speaker_ok` bit(1) NULL DEFAULT NULL COMMENT '扬声器',
   `network_ok` bit(1) NULL DEFAULT NULL COMMENT '网络',
   `result_json` json NULL COMMENT '自检明细',
+  `result` varchar(16) NULL DEFAULT NULL COMMENT 'pass / fail / recheck',
   `creator` varchar(64) NULL DEFAULT '' COMMENT '创建者',
   `create_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
   `updater` varchar(64) NULL DEFAULT '' COMMENT '更新者',
@@ -151,8 +159,9 @@ CREATE TABLE `ome_device_setting` (
   `update_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
   `deleted` bit(1) NOT NULL DEFAULT b'0' COMMENT '是否删除',
   `tenant_id` bigint NOT NULL DEFAULT 0 COMMENT '租户编号',
+  `device_active` bigint GENERATED ALWAYS AS (IF(`deleted` = b'0', `device_id`, NULL)) STORED COMMENT '未删除记录设备唯一键',
   PRIMARY KEY (`id`),
-  UNIQUE KEY `uk_device_id` (`device_id`, `deleted`)
+  UNIQUE KEY `uk_device_active` (`device_active`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='设备功能设置';
 
 -- ========== 会话与媒体 ==========
@@ -174,8 +183,9 @@ CREATE TABLE `ome_fridge_session` (
   `update_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
   `deleted` bit(1) NOT NULL DEFAULT b'0' COMMENT '是否删除',
   `tenant_id` bigint NOT NULL DEFAULT 0 COMMENT '租户编号',
+  `session_no_active` varchar(64) GENERATED ALWAYS AS (IF(`deleted` = b'0', `session_no`, NULL)) STORED COMMENT '未删除记录会话号唯一键',
   PRIMARY KEY (`id`),
-  UNIQUE KEY `uk_session_no` (`session_no`, `deleted`),
+  UNIQUE KEY `uk_session_no_active` (`session_no_active`),
   KEY `idx_device_id` (`device_id`),
   KEY `idx_home_id` (`home_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='开门会话 FridgeSession';
@@ -199,8 +209,9 @@ CREATE TABLE `ome_media_asset` (
   `update_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
   `deleted` bit(1) NOT NULL DEFAULT b'0' COMMENT '是否删除',
   `tenant_id` bigint NOT NULL DEFAULT 0 COMMENT '租户编号',
+  `checksum_active` varchar(160) GENERATED ALWAYS AS (IF(`deleted` = b'0' AND `checksum` IS NOT NULL, CONCAT(`session_id`, ':', `checksum`), NULL)) STORED COMMENT '未删除记录唯一键',
   PRIMARY KEY (`id`),
-  UNIQUE KEY `uk_session_checksum` (`session_id`, `checksum`, `deleted`),
+  UNIQUE KEY `uk_session_checksum_active` (`checksum_active`),
   KEY `idx_session_id` (`session_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='媒体资产 MediaAsset';
 
@@ -209,7 +220,6 @@ CREATE TABLE `ome_observation` (
   `id` bigint NOT NULL AUTO_INCREMENT COMMENT '编号',
   `session_id` bigint NOT NULL COMMENT '会话编号',
   `device_id` bigint NOT NULL COMMENT '设备编号',
-  `home_id` bigint NOT NULL COMMENT '家庭编号',
   `zone` varchar(32) NOT NULL DEFAULT 'cold_front' COMMENT '观测区域',
   `type` varchar(32) NOT NULL COMMENT 'detect / ocr / voice / user',
   `name` varchar(64) NULL DEFAULT NULL COMMENT '候选名称',
@@ -224,8 +234,7 @@ CREATE TABLE `ome_observation` (
   `deleted` bit(1) NOT NULL DEFAULT b'0' COMMENT '是否删除',
   `tenant_id` bigint NOT NULL DEFAULT 0 COMMENT '租户编号',
   PRIMARY KEY (`id`),
-  KEY `idx_session_id` (`session_id`),
-  KEY `idx_home_id` (`home_id`)
+  KEY `idx_session_id` (`session_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='观测 Observation';
 
 -- ========== 状态估计 ==========
@@ -273,15 +282,15 @@ CREATE TABLE `ome_shelf_life_rule` (
   `update_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
   `deleted` bit(1) NOT NULL DEFAULT b'0' COMMENT '是否删除',
   `tenant_id` bigint NOT NULL DEFAULT 0 COMMENT '租户编号',
+  `rule_active` varchar(110) GENERATED ALWAYS AS (IF(`deleted` = b'0', CONCAT(`category`, ':', `storage_type`), NULL)) STORED COMMENT '未删除记录唯一键',
   PRIMARY KEY (`id`),
-  UNIQUE KEY `uk_category_storage` (`category`, `storage_type`, `deleted`)
+  UNIQUE KEY `uk_category_storage_active` (`rule_active`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='保质期规则';
 
 -- ========== 澄清与语音 ==========
 DROP TABLE IF EXISTS `ome_clarification`;
 CREATE TABLE `ome_clarification` (
   `id` bigint NOT NULL AUTO_INCREMENT COMMENT '编号',
-  `home_id` bigint NOT NULL COMMENT '家庭编号',
   `session_id` bigint NULL DEFAULT NULL COMMENT '会话编号',
   `belief_id` bigint NULL DEFAULT NULL COMMENT '信念编号',
   `question` varchar(255) NOT NULL COMMENT '澄清问题',
@@ -298,14 +307,14 @@ CREATE TABLE `ome_clarification` (
   `deleted` bit(1) NOT NULL DEFAULT b'0' COMMENT '是否删除',
   `tenant_id` bigint NOT NULL DEFAULT 0 COMMENT '租户编号',
   PRIMARY KEY (`id`),
-  KEY `idx_home_status` (`home_id`, `status`)
+  KEY `idx_session_id` (`session_id`),
+  KEY `idx_status` (`status`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='澄清任务 Clarification';
 
 DROP TABLE IF EXISTS `ome_voice_interaction`;
 CREATE TABLE `ome_voice_interaction` (
   `id` bigint NOT NULL AUTO_INCREMENT COMMENT '编号',
   `device_id` bigint NULL DEFAULT NULL COMMENT '设备编号',
-  `home_id` bigint NOT NULL COMMENT '家庭编号',
   `session_id` bigint NULL DEFAULT NULL COMMENT '会话编号',
   `asr_text` varchar(512) NULL DEFAULT NULL COMMENT 'ASR 文本',
   `intent` varchar(64) NULL DEFAULT NULL COMMENT '意图',
@@ -320,14 +329,15 @@ CREATE TABLE `ome_voice_interaction` (
   `deleted` bit(1) NOT NULL DEFAULT b'0' COMMENT '是否删除',
   `tenant_id` bigint NOT NULL DEFAULT 0 COMMENT '租户编号',
   PRIMARY KEY (`id`),
-  KEY `idx_home_id` (`home_id`)
+  KEY `idx_device_id` (`device_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='语音交互 VoiceInteraction';
 
 -- ========== 执行与交易 ==========
 DROP TABLE IF EXISTS `ome_shopping_list`;
 CREATE TABLE `ome_shopping_list` (
   `id` bigint NOT NULL AUTO_INCREMENT COMMENT '编号',
-  `home_id` bigint NOT NULL COMMENT '家庭编号',
+  `home_id` bigint NOT NULL COMMENT '所属家庭编号',
+  `user_id` bigint NOT NULL COMMENT '创建账号编号',
   `status` varchar(16) NOT NULL DEFAULT 'open' COMMENT 'open / done / cancelled',
   `creator` varchar(64) NULL DEFAULT '' COMMENT '创建者',
   `create_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
@@ -336,7 +346,8 @@ CREATE TABLE `ome_shopping_list` (
   `deleted` bit(1) NOT NULL DEFAULT b'0' COMMENT '是否删除',
   `tenant_id` bigint NOT NULL DEFAULT 0 COMMENT '租户编号',
   PRIMARY KEY (`id`),
-  KEY `idx_home_id` (`home_id`)
+  KEY `idx_home_id` (`home_id`),
+  KEY `idx_user_id` (`user_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='购物清单';
 
 DROP TABLE IF EXISTS `ome_shopping_item`;
@@ -362,8 +373,7 @@ CREATE TABLE `ome_shopping_item` (
 DROP TABLE IF EXISTS `ome_order`;
 CREATE TABLE `ome_order` (
   `id` bigint NOT NULL AUTO_INCREMENT COMMENT '编号',
-  `user_id` bigint NOT NULL COMMENT '会员编号',
-  `home_id` bigint NULL DEFAULT NULL COMMENT '家庭编号',
+  `user_id` bigint NOT NULL COMMENT '下单账号编号',
   `order_no` varchar(64) NOT NULL COMMENT '订单号',
   `platform` varchar(32) NOT NULL COMMENT '买菜平台 / 渠道',
   `channel` varchar(32) NULL DEFAULT NULL COMMENT '采购渠道',
@@ -379,8 +389,9 @@ CREATE TABLE `ome_order` (
   `update_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
   `deleted` bit(1) NOT NULL DEFAULT b'0' COMMENT '是否删除',
   `tenant_id` bigint NOT NULL DEFAULT 0 COMMENT '租户编号',
+  `order_no_active` varchar(64) GENERATED ALWAYS AS (IF(`deleted` = b'0', `order_no`, NULL)) STORED COMMENT '未删除记录订单号唯一键',
   PRIMARY KEY (`id`),
-  UNIQUE KEY `uk_order_no` (`order_no`, `deleted`),
+  UNIQUE KEY `uk_order_no_active` (`order_no_active`),
   KEY `idx_user_id` (`user_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='买菜订单';
 
@@ -445,8 +456,8 @@ CREATE TABLE `ome_coupon` (
 DROP TABLE IF EXISTS `ome_subscription`;
 CREATE TABLE `ome_subscription` (
   `id` bigint NOT NULL AUTO_INCREMENT COMMENT '编号',
-  `user_id` bigint NOT NULL COMMENT '会员编号',
-  `home_id` bigint NULL DEFAULT NULL COMMENT '家庭编号',
+  `device_id` bigint NULL DEFAULT NULL COMMENT '订阅设备编号（订阅按设备归属）',
+  `user_id` bigint NOT NULL COMMENT '订阅开启者（首次开通/购买该订阅的账号）',
   `plan_code` varchar(32) NOT NULL COMMENT '套餐编码',
   `plan_name` varchar(64) NOT NULL COMMENT '套餐名称',
   `status` varchar(16) NOT NULL DEFAULT 'active' COMMENT 'active / expired / cancelled',
@@ -461,8 +472,25 @@ CREATE TABLE `ome_subscription` (
   `tenant_id` bigint NOT NULL DEFAULT 0 COMMENT '租户编号',
   PRIMARY KEY (`id`),
   KEY `idx_user_id` (`user_id`),
-  KEY `idx_home_id` (`home_id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='订阅套餐';
+  KEY `idx_device_id` (`device_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='设备订阅';
+
+DROP TABLE IF EXISTS `ome_subscription_item`;
+CREATE TABLE `ome_subscription_item` (
+  `id` bigint NOT NULL AUTO_INCREMENT COMMENT '编号',
+  `subscription_id` bigint NOT NULL COMMENT '订阅编号',
+  `feature_code` varchar(64) NOT NULL COMMENT '订阅项目编码：cloud_recog / voice_asr / recipe_gen / care / alert / expiry / report',
+  `feature_name` varchar(64) NOT NULL COMMENT '订阅项目名称',
+  `enabled` bit(1) NOT NULL DEFAULT b'1' COMMENT '是否启用',
+  `creator` varchar(64) NULL DEFAULT '' COMMENT '创建者',
+  `create_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `updater` varchar(64) NULL DEFAULT '' COMMENT '更新者',
+  `update_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  `deleted` bit(1) NOT NULL DEFAULT b'0' COMMENT '是否删除',
+  `tenant_id` bigint NOT NULL DEFAULT 0 COMMENT '租户编号',
+  PRIMARY KEY (`id`),
+  KEY `idx_subscription_id` (`subscription_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='订阅项目';
 
 DROP TABLE IF EXISTS `ome_entitlement`;
 CREATE TABLE `ome_entitlement` (
@@ -471,14 +499,16 @@ CREATE TABLE `ome_entitlement` (
   `feature_code` varchar(64) NOT NULL COMMENT '权益编码：care / alert / expiry / report',
   `enabled` bit(1) NOT NULL DEFAULT b'0' COMMENT '是否开通',
   `source` varchar(32) NULL DEFAULT NULL COMMENT 'subscription / trial / gift',
+  `source_id` bigint NULL DEFAULT NULL COMMENT '来源订阅编号（source=subscription 时填写）',
   `creator` varchar(64) NULL DEFAULT '' COMMENT '创建者',
   `create_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
   `updater` varchar(64) NULL DEFAULT '' COMMENT '更新者',
   `update_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
   `deleted` bit(1) NOT NULL DEFAULT b'0' COMMENT '是否删除',
   `tenant_id` bigint NOT NULL DEFAULT 0 COMMENT '租户编号',
+  `entitlement_active` varchar(110) GENERATED ALWAYS AS (IF(`deleted` = b'0', CONCAT(`home_id`, ':', `feature_code`), NULL)) STORED COMMENT '未删除记录唯一键',
   PRIMARY KEY (`id`),
-  UNIQUE KEY `uk_home_feature` (`home_id`, `feature_code`, `deleted`)
+  UNIQUE KEY `uk_home_feature_active` (`entitlement_active`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='订阅权益';
 
 DROP TABLE IF EXISTS `ome_alert_event`;
@@ -521,7 +551,6 @@ CREATE TABLE `ome_report` (
 DROP TABLE IF EXISTS `ome_waste_record`;
 CREATE TABLE `ome_waste_record` (
   `id` bigint NOT NULL AUTO_INCREMENT COMMENT '编号',
-  `home_id` bigint NOT NULL COMMENT '家庭编号',
   `belief_id` bigint NULL DEFAULT NULL COMMENT '信念编号',
   `action` varchar(32) NOT NULL COMMENT 'consumed / discarded / expired',
   `estimated_amount` decimal(10,2) NULL DEFAULT NULL COMMENT '估算金额',
@@ -533,18 +562,17 @@ CREATE TABLE `ome_waste_record` (
   `deleted` bit(1) NOT NULL DEFAULT b'0' COMMENT '是否删除',
   `tenant_id` bigint NOT NULL DEFAULT 0 COMMENT '租户编号',
   PRIMARY KEY (`id`),
-  KEY `idx_home_id` (`home_id`)
+  KEY `idx_belief_id` (`belief_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='消耗与浪费流水';
 
 DROP TABLE IF EXISTS `ome_message`;
 CREATE TABLE `ome_message` (
   `id` bigint NOT NULL AUTO_INCREMENT COMMENT '编号',
-  `user_id` bigint NOT NULL COMMENT '会员编号',
+  `user_id` bigint NOT NULL COMMENT '接收账号编号',
   `type` varchar(32) NOT NULL COMMENT '类型：device / platform / assistant / order',
   `title` varchar(128) NOT NULL COMMENT '标题',
   `summary` varchar(512) NULL DEFAULT NULL COMMENT '摘要',
   `device_id` bigint NULL DEFAULT NULL COMMENT '关联设备',
-  `home_id` bigint NULL DEFAULT NULL COMMENT '关联家庭',
   `unread` bit(1) NOT NULL DEFAULT b'1' COMMENT '是否未读',
   `creator` varchar(64) NULL DEFAULT '' COMMENT '创建者',
   `create_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
@@ -569,8 +597,9 @@ CREATE TABLE `ome_domain_event` (
   `update_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
   `deleted` bit(1) NOT NULL DEFAULT b'0' COMMENT '是否删除',
   `tenant_id` bigint NOT NULL DEFAULT 0 COMMENT '租户编号',
+  `event_active` varchar(64) GENERATED ALWAYS AS (IF(`deleted` = b'0', `event_id`, NULL)) STORED COMMENT '未删除记录事件号唯一键',
   PRIMARY KEY (`id`),
-  UNIQUE KEY `uk_event_id` (`event_id`, `deleted`),
+  UNIQUE KEY `uk_event_id_active` (`event_active`),
   KEY `idx_topic` (`topic`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='领域事件 DomainEvent';
 

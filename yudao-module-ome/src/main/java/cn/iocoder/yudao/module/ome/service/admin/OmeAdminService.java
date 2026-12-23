@@ -1,7 +1,9 @@
 package cn.iocoder.yudao.module.ome.service.admin;
 
+import cn.iocoder.yudao.module.ome.controller.admin.ops.vo.OmeAdminDeviceUpdateReqVO;
 import cn.iocoder.yudao.module.ome.controller.admin.ops.vo.OmeAdminRegisterReqVO;
 import cn.iocoder.yudao.module.ome.controller.admin.ops.vo.OmeAdminSettingSaveReqVO;
+import cn.iocoder.yudao.module.ome.controller.admin.ops.vo.OmeAdminUserUpdateReqVO;
 import cn.iocoder.yudao.module.system.controller.admin.auth.vo.AuthLoginRespVO;
 
 import java.util.Map;
@@ -39,4 +41,12 @@ public interface OmeAdminService {
     void requeueDlq(String id);
 
     void recheckInstall(String deviceSn);
+
+    void updateDevice(Long deviceId, OmeAdminDeviceUpdateReqVO reqVO);
+
+    void deleteDevice(Long deviceId);
+
+    void updateUser(Long userId, OmeAdminUserUpdateReqVO reqVO);
+
+    void deleteUser(Long userId);
 }

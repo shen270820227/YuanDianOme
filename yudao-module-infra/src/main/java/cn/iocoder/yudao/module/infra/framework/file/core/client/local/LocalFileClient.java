@@ -2,11 +2,14 @@ package cn.iocoder.yudao.module.infra.framework.file.core.client.local;
 
 import cn.hutool.core.io.FileUtil;
 import cn.hutool.core.io.IORuntimeException;
+import cn.hutool.core.util.StrUtil;
 import cn.iocoder.yudao.module.infra.framework.file.core.client.AbstractFileClient;
 import cn.iocoder.yudao.module.infra.framework.file.core.utils.FilePathUtils;
 
 import java.io.File;
 import java.io.InputStream;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 
@@ -72,6 +75,21 @@ public class LocalFileClient extends AbstractFileClient<LocalFileClientConfig> {
             return null;
         }
         return FileUtil.getInputStream(file);
+    }
+
+    @Override
+    public String presignPutUrl(String path) {
+        FilePathUtils.validatePath(path);
+        return StrUtil.format("{}/admin-api/infra/file/local-put?path={}",
+                config.getDomain(), URLEncoder.encode(path, StandardCharsets.UTF_8));
+    }
+
+    @Override
+    public String presignGetUrl(String url, Integer expirationSeconds) {
+        if (StrUtil.startWithAny(url, "http://", "https://")) {
+            return url;
+        }
+        return formatFileUrl(config.getDomain(), url);
     }
 
     private String getFilePath(String path) {

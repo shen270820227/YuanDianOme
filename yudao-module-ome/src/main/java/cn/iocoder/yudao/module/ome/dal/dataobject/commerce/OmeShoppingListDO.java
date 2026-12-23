@@ -18,7 +18,10 @@ public class OmeShoppingListDO extends TenantBaseDO {
 
     @TableId
     private Long id;
+    /** 所属家庭空间编号 */
     private Long homeId;
+    /** 创建账号编号 */
+    private Long userId;
     /** open / done / cancelled */
     private String status;
 }

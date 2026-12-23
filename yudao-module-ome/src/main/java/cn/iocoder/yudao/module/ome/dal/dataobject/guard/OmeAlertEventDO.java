@@ -6,6 +6,8 @@ import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
 import lombok.*;
 
+import java.time.LocalDateTime;
+
 @TableName("ome_alert_event")
 @KeySequence("ome_alert_event_seq")
 @Data
@@ -23,7 +25,12 @@ public class OmeAlertEventDO extends TenantBaseDO {
     private Long deviceId;
     private String type;
     private String severity;
+    /** 告警载荷，detail 说明文案保存在 payload_json.detail */
     private String payloadJson;
-    private String detail;
+    /** 告警状态：open / acked / closed */
     private String status;
+    private LocalDateTime ackedAt;
+    private Long ackedBy;
+    private LocalDateTime closedAt;
+    private Long closedBy;
 }

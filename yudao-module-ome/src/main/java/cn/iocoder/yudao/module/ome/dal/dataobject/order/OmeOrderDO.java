@@ -7,6 +7,7 @@ import com.baomidou.mybatisplus.annotation.TableName;
 import lombok.*;
 
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 
 @TableName("ome_order")
 @KeySequence("ome_order_seq")
@@ -20,8 +21,8 @@ public class OmeOrderDO extends TenantBaseDO {
 
     @TableId
     private Long id;
+    /** 下单账号编号 */
     private Long userId;
-    private Long homeId;
     private String orderNo;
     private String platform;
     private String channel;
@@ -31,9 +32,12 @@ public class OmeOrderDO extends TenantBaseDO {
     private BigDecimal freight;
     private Long addressId;
     private String payloadJson;
-    private String itemsText;
     private BigDecimal commission;
+    /** 跳转状态：pending / done / cancelled */
     private String jumpStatus;
+    /** 核销状态：unverified / pending_arrival / pending_ship / verified */
     private String verifyStatus;
+    private LocalDateTime verifiedAt;
+    private Long verifiedBy;
 
 }

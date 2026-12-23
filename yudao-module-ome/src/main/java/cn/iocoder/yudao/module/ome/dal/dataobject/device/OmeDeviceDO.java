@@ -18,7 +18,10 @@ public class OmeDeviceDO extends TenantBaseDO {
 
     @TableId
     private Long id;
+    /** 所属家庭编号；解绑后置空 */
     private Long homeId;
+    /** 所属账号编号（绑定账号）；解绑后置空 */
+    private Long userId;
     private String name;
     /** ome / fridge / camera / cabinet */
     private String kind;
@@ -30,15 +33,10 @@ public class OmeDeviceDO extends TenantBaseDO {
     private Boolean homeDisplay;
     private String sn;
     private String firmware;
-    private String city;
-    private String wifi;
-    private String lens;
-    private String powerLabel;
-    private String doorLabel;
-    private String fridgeName;
-    private java.time.LocalDateTime lastEventAt;
     private String certFingerprint;
     private java.time.LocalDateTime boundAt;
+    /** 解绑时间；解绑后 homeId 置空 */
+    private java.time.LocalDateTime unbindAt;
     /** bound / unbound / revoked */
     private String status;
 

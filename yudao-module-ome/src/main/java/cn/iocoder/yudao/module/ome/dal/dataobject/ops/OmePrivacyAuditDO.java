@@ -20,6 +20,12 @@ public class OmePrivacyAuditDO extends TenantBaseDO {
     private Long id;
     private String auditNo;
     private String action;
-    private String target;
+    /** 审计对象类型：session / device / home / user / console */
+    private String targetType;
+    /** 审计对象标识，如会话号、设备号或用户编号 */
+    private String targetId;
+    /** 操作人（运营账号编号），系统自动动作为空 */
+    private Long actorId;
+    private String ip;
     private String result;
 }

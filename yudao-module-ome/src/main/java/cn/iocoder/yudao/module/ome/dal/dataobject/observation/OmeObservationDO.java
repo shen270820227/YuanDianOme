@@ -20,7 +20,6 @@ public class OmeObservationDO extends TenantBaseDO {
     private Long id;
     private Long sessionId;
     private Long deviceId;
-    private Long homeId;
     private String zone;
     /** detect / ocr / voice / user */
     private String type;
@@ -29,6 +28,4 @@ public class OmeObservationDO extends TenantBaseDO {
     private String rawJson;
     private Integer confidence;
     private String modelVersion;
-    private String clipStatus;
-    private String displayName;
 }

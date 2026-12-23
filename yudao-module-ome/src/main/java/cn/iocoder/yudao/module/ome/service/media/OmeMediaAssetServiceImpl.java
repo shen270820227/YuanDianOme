@@ -6,10 +6,13 @@ import cn.iocoder.yudao.module.infra.service.file.FileService;
 import cn.iocoder.yudao.module.ome.controller.app.media.vo.AppOmeMediaCallbackReqVO;
 import cn.iocoder.yudao.module.ome.controller.app.media.vo.AppOmeMediaUploadIntentReqVO;
 import cn.iocoder.yudao.module.ome.controller.app.media.vo.AppOmeMediaUploadIntentRespVO;
+import cn.iocoder.yudao.module.ome.dal.dataobject.device.OmeDeviceDO;
 import cn.iocoder.yudao.module.ome.dal.dataobject.media.OmeMediaAssetDO;
 import cn.iocoder.yudao.module.ome.dal.dataobject.session.OmeFridgeSessionDO;
 import cn.iocoder.yudao.module.ome.dal.mysql.media.OmeMediaAssetMapper;
 import cn.iocoder.yudao.module.ome.dal.mysql.session.OmeFridgeSessionMapper;
+import cn.iocoder.yudao.module.ome.service.device.OmeDeviceService;
+import cn.iocoder.yudao.module.ome.service.home.OmeHomeService;
 import cn.iocoder.yudao.module.ome.enums.OmeEventTopicConstants;
 import cn.iocoder.yudao.module.ome.enums.OmeSessionStatusEnum;
 import cn.iocoder.yudao.module.ome.framework.config.OmeProperties;
@@ -22,7 +25,10 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
 
 import java.time.LocalDateTime;
+import java.util.Collections;
+import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.module.ome.enums.ErrorCodeConstants.MEDIA_CHECKSUM_REQUIRED;
@@ -47,6 +53,10 @@ public class OmeMediaAssetServiceImpl implements OmeMediaAssetService {
     private OmeDomainEventPublisher eventPublisher;
     @Resource
     private OmeVisionPipelineService visionPipelineService;
+    @Resource
+    private OmeDeviceService deviceService;
+    @Resource
+    private OmeHomeService homeService;
 
     @Override
     @Transactional(rollbackFor = Exception.class)
@@ -122,6 +132,51 @@ public class OmeMediaAssetServiceImpl implements OmeMediaAssetService {
         if (session.getClosedAt() != null) {
             visionPipelineService.processSession(session.getId());
         }
+    }
+
+    @Override
+    public List<OmeMediaAssetDO> getReplayList(Long userId, Long homeId) {
+        List<OmeDeviceDO> devices = deviceService.getDeviceListByUserId(userId);
+        if (homeId != null) {
+            homeService.validateHomeAccess(userId, homeId);
+            devices = devices.stream().filter(device -> homeId.equals(device.getHomeId())).toList();
+        }
+        if (devices.isEmpty()) {
+            return Collections.emptyList();
+        }
+        List<Long> deviceIds = devices.stream().map(OmeDeviceDO::getId).collect(Collectors.toList());
+        return mediaAssetMapper.selectList(new cn.iocoder.yudao.framework.mybatis.core.query.LambdaQueryWrapperX<OmeMediaAssetDO>()
+                .in(OmeMediaAssetDO::getDeviceId, deviceIds)
+                .eq(OmeMediaAssetDO::getMediaType, "event_clip")
+                .eq(OmeMediaAssetDO::getStatus, "uploaded")
+                .orderByDesc(OmeMediaAssetDO::getId));
+    }
+
+    @Override
+    public OmeMediaAssetDO validateReplayAccess(Long userId, Long assetId) {
+        OmeMediaAssetDO asset = validateMediaAccess(userId, assetId, "event_clip");
+        if (!"uploaded".equals(asset.getStatus())) {
+            throw exception(MEDIA_NOT_EXISTS);
+        }
+        return asset;
+    }
+
+    @Override
+    public OmeMediaAssetDO validateKeyframeAccess(Long userId, Long assetId) {
+        return validateMediaAccess(userId, assetId, "keyframe");
+    }
+
+    private OmeMediaAssetDO validateMediaAccess(Long userId, Long assetId, String mediaType) {
+        OmeMediaAssetDO asset = mediaAssetMapper.selectById(assetId);
+        if (asset == null || !mediaType.equals(asset.getMediaType())) {
+            throw exception(MEDIA_NOT_EXISTS);
+        }
+        List<OmeDeviceDO> devices = deviceService.getDeviceListByUserId(userId);
+        boolean owned = devices.stream().anyMatch(device -> device.getId().equals(asset.getDeviceId()));
+        if (!owned) {
+            throw exception(MEDIA_NOT_EXISTS);
+        }
+        return asset;
     }
 
     private AppOmeMediaUploadIntentRespVO toResp(OmeMediaAssetDO asset, String uploadUrl, String visitUrl) {
