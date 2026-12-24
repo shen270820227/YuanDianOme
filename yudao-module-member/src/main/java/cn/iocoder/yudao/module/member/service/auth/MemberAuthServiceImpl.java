@@ -77,11 +77,9 @@ public class MemberAuthServiceImpl implements MemberAuthService {
             throw exception(AUTH_MOBILE_USED);
         }
 
-        // 校验并消费注册验证码。小程序当前注册页只有手机号+密码，未传验证码时跳过短信校验。
+        // 校验并消费注册短信验证码
         String userIp = getClientIP();
-        if (StrUtil.isNotBlank(reqVO.getCode())) {
-            smsCodeApi.useSmsCode(AuthConvert.INSTANCE.convert(reqVO, SmsSceneEnum.MEMBER_REGISTER.getScene(), userIp));
-        }
+        smsCodeApi.useSmsCode(AuthConvert.INSTANCE.convert(reqVO, SmsSceneEnum.MEMBER_REGISTER.getScene(), userIp));
 
         // 创建会员并登录
         MemberUserDO user = userService.createUserForRegister(reqVO.getMobile(), reqVO.getNickname(),
@@ -164,24 +162,53 @@ public class MemberAuthServiceImpl implements MemberAuthService {
     }
 
     @Override
+    @Transactional(rollbackFor = Exception.class)
     public AppAuthLoginRespVO weixinMiniAppLogin(AppAuthWeixinMiniAppLoginReqVO reqVO) {
-        // 获得对应的手机号信息
-        SocialWxPhoneNumberInfoRespDTO phoneNumberInfo = socialClientApi.getWxMaPhoneNumberInfo(
-                UserTypeEnum.MEMBER.getValue(), reqVO.getPhoneCode());
-        Assert.notNull(phoneNumberInfo, "获得手机信息失败，结果为空");
+        String state = StrUtil.blankToDefault(reqVO.getState(), "default");
 
-        // 获得或创建注册用户
-        MemberUserDO user = userService.createUserIfAbsent(phoneNumberInfo.getPurePhoneNumber(),
-                getClientIP(), TerminalEnum.WECHAT_MINI_PROGRAM.getTerminal());
-        Assert.notNull(user, "获取用户失败，结果为空");
-        validateUserStatus(user, user.getMobile(), LoginLogTypeEnum.LOGIN_SOCIAL);
+        // 情况一：传入了手机号 code，使用「手机号快速验证 + 绑定微信」登录
+        if (StrUtil.isNotBlank(reqVO.getPhoneCode())) {
+            // 获得对应的手机号信息
+            SocialWxPhoneNumberInfoRespDTO phoneNumberInfo = socialClientApi.getWxMaPhoneNumberInfo(
+                    UserTypeEnum.MEMBER.getValue(), reqVO.getPhoneCode());
+            Assert.notNull(phoneNumberInfo, "获得手机信息失败，结果为空");
+            Assert.notEmpty(phoneNumberInfo.getPurePhoneNumber(), "获得手机号失败，结果为空");
 
-        // 绑定社交用户
-        String openid = socialUserApi.bindSocialUser(new SocialUserBindReqDTO(user.getId(), getUserType().getValue(),
-                SocialTypeEnum.WECHAT_MINI_PROGRAM.getType(), reqVO.getLoginCode(), reqVO.getState(), null));
+            // 获得或创建注册用户
+            MemberUserDO user = userService.createUserIfAbsent(phoneNumberInfo.getPurePhoneNumber(),
+                    getClientIP(), TerminalEnum.WECHAT_MINI_PROGRAM.getTerminal());
+            Assert.notNull(user, "获取用户失败，结果为空");
+            validateUserStatus(user, user.getMobile(), LoginLogTypeEnum.LOGIN_SOCIAL);
+
+            // 绑定社交用户
+            String openid = socialUserApi.bindSocialUser(new SocialUserBindReqDTO(user.getId(), getUserType().getValue(),
+                    SocialTypeEnum.WECHAT_MINI_PROGRAM.getType(), reqVO.getLoginCode(), state, null));
+
+            // 创建 Token 令牌，记录登录日志
+            return createTokenAfterLoginSuccess(user, user.getMobile(), LoginLogTypeEnum.LOGIN_SOCIAL, openid);
+        }
+
+        // 情况二：仅使用 wx.login 的 code，按 openid 登录；未注册时自动注册并绑定
+        SocialUserRespDTO socialUser = socialUserApi.getSocialUserByCode(UserTypeEnum.MEMBER.getValue(),
+                SocialTypeEnum.WECHAT_MINI_PROGRAM.getType(), reqVO.getLoginCode(), state, null);
+        if (socialUser == null) {
+            throw exception(AUTH_SOCIAL_USER_NOT_FOUND);
+        }
+        MemberUserDO user;
+        if (socialUser.getUserId() != null) {
+            user = userService.getUser(socialUser.getUserId());
+            if (user == null) {
+                throw exception(USER_NOT_EXISTS);
+            }
+        } else {
+            user = userService.createUser("微信用户", socialUser.getAvatar(), getClientIP(),
+                    TerminalEnum.WECHAT_MINI_PROGRAM.getTerminal());
+            socialUserApi.bindSocialUser(new SocialUserBindReqDTO(user.getId(), getUserType().getValue(),
+                    SocialTypeEnum.WECHAT_MINI_PROGRAM.getType(), reqVO.getLoginCode(), state, null));
+        }
 
         // 创建 Token 令牌，记录登录日志
-        return createTokenAfterLoginSuccess(user, user.getMobile(), LoginLogTypeEnum.LOGIN_SOCIAL, openid);
+        return createTokenAfterLoginSuccess(user, user.getMobile(), LoginLogTypeEnum.LOGIN_SOCIAL, socialUser.getOpenid());
     }
 
     /**

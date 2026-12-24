@@ -391,6 +391,10 @@ public class SocialClientServiceImpl implements SocialClientService {
     @Override
     public WxMaPhoneNumberInfo getWxMaPhoneNumberInfo(Integer userType, String phoneCode) {
         WxMaService service = getWxMaService(userType);
+        if (StrUtil.isBlank(service.getWxMaConfig().getAppid()) || StrUtil.isBlank(service.getWxMaConfig().getSecret())) {
+            log.error("[getWxMaPhoneNumberInfo][userType({}) 微信小程序 AppID 或 AppSecret 未配置]", userType);
+            throw exception(SOCIAL_CLIENT_WEIXIN_MINI_APP_CONFIG_ERROR);
+        }
         try {
             return service.getUserService().getPhoneNumber(phoneCode);
         } catch (WxErrorException e) {

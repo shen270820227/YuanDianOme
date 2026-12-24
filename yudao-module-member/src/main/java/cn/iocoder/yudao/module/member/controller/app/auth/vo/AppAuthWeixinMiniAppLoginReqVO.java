@@ -8,23 +8,22 @@ import lombok.NoArgsConstructor;
 
 import jakarta.validation.constraints.NotEmpty;
 
-@Schema(description = "用户 App - 微信小程序手机登录 Request VO")
+@Schema(description = "用户 App - 微信小程序登录 Request VO")
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
 public class AppAuthWeixinMiniAppLoginReqVO {
 
-    @Schema(description = "手机 code，小程序通过 wx.getPhoneNumber 方法获得", requiredMode = Schema.RequiredMode.REQUIRED, example = "hello")
-    @NotEmpty(message = "手机 code 不能为空")
+    @Schema(description = "手机 code，小程序通过 button open-type=getPhoneNumber 获得；不传时直接按 openid 登录/注册",
+            requiredMode = Schema.RequiredMode.NOT_REQUIRED, example = "hello")
     private String phoneCode;
 
     @Schema(description = "登录 code，小程序通过 wx.login 方法获得", requiredMode = Schema.RequiredMode.REQUIRED, example = "word")
     @NotEmpty(message = "登录 code 不能为空")
     private String loginCode;
 
-    @Schema(description = "state", requiredMode = Schema.RequiredMode.REQUIRED, example = "9b2ffbc1-7425-4155-9894-9d5c08541d62")
-    @NotEmpty(message = "state 不能为空")
+    @Schema(description = "state，小程序不使用；不传时默认 default", example = "default")
     private String state;
 
 }

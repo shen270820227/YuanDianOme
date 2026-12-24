@@ -16,7 +16,8 @@ public class AppAuthRegisterReqVO {
     @Mobile
     private String mobile;
 
-    @Schema(description = "手机验证码。本地联调可不传，传入时仍按短信校验", example = "123456")
+    @Schema(description = "手机验证码", requiredMode = Schema.RequiredMode.REQUIRED, example = "123456")
+    @NotBlank(message = "手机验证码不能为空")
     @Length(min = 4, max = 6, message = "手机验证码长度为 4-6 位")
     @Pattern(regexp = "^[0-9]*$", message = "手机验证码必须都是数字")
     private String code;
@@ -25,8 +26,7 @@ public class AppAuthRegisterReqVO {
     @Length(max = 30, message = "昵称长度不能超过 30 个字符")
     private String nickname;
 
-    @Schema(description = "密码", requiredMode = Schema.RequiredMode.REQUIRED, example = "buzhidao")
-    @NotBlank(message = "密码不能为空")
+    @Schema(description = "密码（可选，不传时由后端生成随机密码）", example = "buzhidao")
     @Length(min = 4, max = 16, message = "密码长度为 4-16 位")
     private String password;
 

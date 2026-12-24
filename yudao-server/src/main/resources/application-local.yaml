@@ -235,8 +235,8 @@ wx:
       key-prefix: wx # Redis Key 的前缀
       http-client-type: HttpComponents # 采用 HttpComponents（HttpClient 5）请求微信公众号平台
   miniapp: # 小程序配置，使用真实账号
-    appid: ${WX_MINIAPP_APPID:}
-    secret: ${WX_MINIAPP_SECRET:}
+    appid: ${WX_MINIAPP_APPID:wxda0eec41bd0c9aba} # 默认使用客户端 project.config.json 中的 AppID；上线可通过环境变量覆盖
+    secret: ${WX_MINIAPP_SECRET:} # 必填：小程序 AppSecret，本地启动前设置环境变量
     config-storage:
       type: RedisTemplate # 采用 RedisTemplate 操作 Redis，会自动从 Spring 中获取
       key-prefix: wa # Redis Key 的前缀

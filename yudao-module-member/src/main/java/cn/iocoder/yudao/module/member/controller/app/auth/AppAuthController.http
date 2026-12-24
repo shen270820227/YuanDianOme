@@ -40,7 +40,16 @@ tenant-id: {{appTenantId}}
   "state": "default"
 }
 
-### 请求 /weixin-mini-app-login 接口 => 成功
+### 请求 /weixin-mini-app-login 接口（仅 loginCode，按 openid 自动登录/注册）=> 成功
+POST {{appApi}}/member/auth/weixin-mini-app-login
+Content-Type: application/json
+tenant-id: {{appTenantId}}
+
+{
+  "loginCode": "001frTkl21JUf94VGxol2hSlff1frTkR"
+}
+
+### 请求 /weixin-mini-app-login 接口（loginCode + 手机号 code）=> 成功
 POST {{appApi}}/member/auth/weixin-mini-app-login
 Content-Type: application/json
 tenant-id: {{appTenantId}}

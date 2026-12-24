@@ -116,11 +116,9 @@ public class MemberUserServiceImpl implements MemberUserService {
         user.setStatus(CommonStatusEnum.ENABLE.getStatus()); // 默认开启
         user.setPassword(encodePassword(password)); // 加密密码
         user.setRegisterIp(registerIp).setRegisterTerminal(terminal);
-        user.setNickname(nickname).setAvatar(avtar); // 基础信息
-        if (StrUtil.isEmpty(nickname)) {
-            // 昵称为空时，随机一个名字，避免一些依赖 nickname 的逻辑报错，或者有点丑。例如说，短信发送有昵称时~
-            user.setNickname("用户" + RandomUtil.randomNumbers(6));
-        }
+        // 昵称为空时随机生成，避免依赖 nickname 的逻辑报错
+        user.setNickname(StrUtil.isBlank(nickname) ? "用户" + RandomUtil.randomNumbers(6) : nickname.trim())
+                .setAvatar(avtar); // 基础信息
         memberUserMapper.insert(user);
 
         // 发送 MQ 消息：用户创建
@@ -137,12 +135,10 @@ public class MemberUserServiceImpl implements MemberUserService {
         MemberUserDO user = new MemberUserDO();
         user.setMobile(mobile);
         user.setStatus(CommonStatusEnum.ENABLE.getStatus());
-        user.setPassword(encodePassword(password));
+        // 注册页不再设置密码，未传密码时生成随机密码，后续统一使用手机验证码登录
+        user.setPassword(encodePassword(StrUtil.isBlank(password) ? IdUtil.fastSimpleUUID() : password));
         user.setRegisterIp(registerIp).setRegisterTerminal(terminal);
-        user.setNickname(nickname);
-        if (StrUtil.isEmpty(nickname)) {
-            user.setNickname("用户" + RandomUtil.randomNumbers(6));
-        }
+        user.setNickname(StrUtil.isBlank(nickname) ? "用户" + RandomUtil.randomNumbers(6) : nickname.trim());
         memberUserMapper.insert(user);
 
         sendUserCreateMessageAfterCommit(user.getId());

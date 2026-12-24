@@ -135,7 +135,7 @@ public class AppAuthController {
     }
 
     @PostMapping("/weixin-mini-app-login")
-    @Operation(summary = "微信小程序的一键登录")
+    @Operation(summary = "微信小程序登录", description = "wx.login 的 loginCode 直接按 openid 自动登录/注册；传 phoneCode 时使用手机号快捷登录")
     @PermitAll
     public CommonResult<AppAuthLoginRespVO> weixinMiniAppLogin(@RequestBody @Valid AppAuthWeixinMiniAppLoginReqVO reqVO) {
         return success(authService.weixinMiniAppLogin(reqVO));
