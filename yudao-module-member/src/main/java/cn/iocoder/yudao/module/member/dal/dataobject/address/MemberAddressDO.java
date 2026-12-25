@@ -9,6 +9,8 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import java.math.BigDecimal;
+
 /**
  * 用户收件地址 DO
  *
@@ -47,6 +49,14 @@ public class MemberAddressDO extends BaseDO {
      * 收件详细地址
      */
     private String detailAddress;
+    /**
+     * 纬度（地图选点）
+     */
+    private BigDecimal latitude;
+    /**
+     * 经度（地图选点）
+     */
+    private BigDecimal longitude;
     /**
      * 是否默认
      *

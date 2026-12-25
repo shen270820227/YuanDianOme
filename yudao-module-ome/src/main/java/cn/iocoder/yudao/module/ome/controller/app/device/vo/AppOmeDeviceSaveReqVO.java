@@ -24,4 +24,13 @@ public class AppOmeDeviceSaveReqVO {
     @Schema(description = "冰箱型号编号")
     private Long modelId;
 
+    @Schema(description = "设备序列号（设备配网后返回的硬件标识）", example = "Ome-A1B2C3")
+    private String sn;
+
+    @Schema(description = "配网接入的家庭 WiFi 名称", example = "Home-2.4G")
+    private String wifiSsid;
+
+    @Schema(description = "是否已完成配网", example = "true")
+    private Boolean provisioned;
+
 }

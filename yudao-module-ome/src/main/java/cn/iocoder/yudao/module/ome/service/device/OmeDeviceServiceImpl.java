@@ -34,6 +34,7 @@ import java.util.List;
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertList;
 import static cn.iocoder.yudao.module.ome.enums.ErrorCodeConstants.DEVICE_NOT_EXISTS;
+import static cn.iocoder.yudao.module.ome.enums.ErrorCodeConstants.DEVICE_SN_ALREADY_BOUND;
 import static cn.iocoder.yudao.module.ome.enums.ErrorCodeConstants.HOME_ALREADY_HAS_DEVICE;
 
 @Service
@@ -91,24 +92,61 @@ public class OmeDeviceServiceImpl implements OmeDeviceService {
             OmeFridgeModelDO model = fridgeModelMapper.selectBySkuCode("white");
             modelId = model != null ? model.getId() : null;
         }
-        OmeDeviceDO device = OmeDeviceDO.builder()
-                .homeId(home.getId())
-                .userId(userId)
-                .name(reqVO.getName())
-                .kind("ome")
-                .deviceType("fridge_module")
-                .modelId(modelId)
-                .room(StrUtil.blankToDefault(reqVO.getRoom(), "未分配"))
-                .online(false)
-                .homeDisplay(true)
-                .boundAt(LocalDateTime.now())
-                .status("bound")
-                .build();
-        deviceMapper.insert(device);
-        shadowService.getOrCreateShadow(device.getId());
-        if (deviceSettingMapper.selectByDeviceId(device.getId()) == null) {
+        String sn = StrUtil.isBlank(reqVO.getSn()) ? null : reqVO.getSn().trim();
+        String wifiSsid = StrUtil.isBlank(reqVO.getWifiSsid()) ? null : reqVO.getWifiSsid().trim();
+        String provisionStatus = Boolean.TRUE.equals(reqVO.getProvisioned()) || wifiSsid != null
+                ? "provisioned" : "unprovisioned";
+        String room = StrUtil.blankToDefault(reqVO.getRoom(), "未分配");
+        LocalDateTime now = LocalDateTime.now();
+
+        // 同一硬件序列号解绑后再次添加：复用原设备记录，避免唯一键冲突与历史数据割裂
+        OmeDeviceDO snDevice = sn == null ? null : deviceMapper.selectBySn(sn);
+        Long deviceId;
+        if (snDevice != null) {
+            if (snDevice.getHomeId() != null || snDevice.getUserId() != null || "bound".equals(snDevice.getStatus())) {
+                throw exception(DEVICE_SN_ALREADY_BOUND);
+            }
+            deviceMapper.update(null, new LambdaUpdateWrapper<OmeDeviceDO>()
+                    .eq(OmeDeviceDO::getId, snDevice.getId())
+                    .set(OmeDeviceDO::getHomeId, home.getId())
+                    .set(OmeDeviceDO::getUserId, userId)
+                    .set(OmeDeviceDO::getName, reqVO.getName())
+                    .set(OmeDeviceDO::getKind, "ome")
+                    .set(OmeDeviceDO::getDeviceType, "fridge_module")
+                    .set(OmeDeviceDO::getModelId, modelId)
+                    .set(OmeDeviceDO::getRoom, room)
+                    .set(OmeDeviceDO::getWifiSsid, wifiSsid)
+                    .set(OmeDeviceDO::getProvisionStatus, provisionStatus)
+                    .set(OmeDeviceDO::getOnline, false)
+                    .set(OmeDeviceDO::getHomeDisplay, true)
+                    .set(OmeDeviceDO::getBoundAt, now)
+                    .set(OmeDeviceDO::getUnbindAt, null)
+                    .set(OmeDeviceDO::getStatus, "bound"));
+            deviceId = snDevice.getId();
+        } else {
+            OmeDeviceDO device = OmeDeviceDO.builder()
+                    .homeId(home.getId())
+                    .userId(userId)
+                    .name(reqVO.getName())
+                    .kind("ome")
+                    .deviceType("fridge_module")
+                    .modelId(modelId)
+                    .room(room)
+                    .wifiSsid(wifiSsid)
+                    .provisionStatus(provisionStatus)
+                    .sn(sn)
+                    .online(false)
+                    .homeDisplay(true)
+                    .boundAt(now)
+                    .status("bound")
+                    .build();
+            deviceMapper.insert(device);
+            deviceId = device.getId();
+        }
+        shadowService.getOrCreateShadow(deviceId);
+        if (deviceSettingMapper.selectByDeviceId(deviceId) == null) {
             deviceSettingMapper.insert(OmeDeviceSettingDO.builder()
-                    .deviceId(device.getId())
+                    .deviceId(deviceId)
                     .broadcast("expiry")
                     .nightMute(true)
                     .alertDoor(true)
@@ -119,7 +157,7 @@ public class OmeDeviceServiceImpl implements OmeDeviceService {
                     .roommateAck(false)
                     .build());
         }
-        return device.getId();
+        return deviceId;
     }
 
     @Override

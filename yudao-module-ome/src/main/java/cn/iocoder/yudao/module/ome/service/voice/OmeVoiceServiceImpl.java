@@ -21,6 +21,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 
+import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
+import static cn.iocoder.yudao.module.ome.enums.ErrorCodeConstants.HOME_NOT_EXISTS;
+
 @Service
 public class OmeVoiceServiceImpl implements OmeVoiceService {
 
@@ -42,10 +45,12 @@ public class OmeVoiceServiceImpl implements OmeVoiceService {
     @Override
     public OmeVoiceInteractionDO handleText(Long userId, AppOmeVoiceTextReqVO reqVO) {
         long start = System.currentTimeMillis();
+        List<OmeHomeDO> homes = homeService.getHomeListByUserId(userId);
         OmeHomeDO home = reqVO.getHomeId() != null
-                ? homeService.getHomeListByUserId(userId).stream().filter(item -> item.getId().equals(reqVO.getHomeId())).findFirst()
-                .orElse(homeService.getOrCreateDefaultHome(userId, "我家"))
-                : homeService.getOrCreateDefaultHome(userId, "我家");
+                ? homes.stream().filter(item -> item.getId().equals(reqVO.getHomeId())).findFirst()
+                .orElseThrow(() -> exception(HOME_NOT_EXISTS))
+                : homes.stream().findFirst()
+                .orElseThrow(() -> exception(HOME_NOT_EXISTS));
         homeService.validateHomeAccess(userId, home.getId());
         // 夜间静音：22:00 - 07:00 降低主动播报，只记录需求
         boolean nightQuietActive = opsSettingService.isNightQuietActive();

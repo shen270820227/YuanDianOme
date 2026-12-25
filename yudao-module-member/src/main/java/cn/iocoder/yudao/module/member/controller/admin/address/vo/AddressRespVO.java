@@ -3,6 +3,7 @@ package cn.iocoder.yudao.module.member.controller.admin.address.vo;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 @Schema(description = "管理后台 - 用户收件地址 Response VO")
@@ -26,6 +27,12 @@ public class AddressRespVO {
 
     @Schema(description = "收件详细地址", requiredMode = Schema.RequiredMode.REQUIRED, example = "芋道路 1 号")
     private String detailAddress;
+
+    @Schema(description = "纬度（地图选点）", example = "30.259244")
+    private BigDecimal latitude;
+
+    @Schema(description = "经度（地图选点）", example = "120.130196")
+    private BigDecimal longitude;
 
     @Schema(description = "是否默认", requiredMode = Schema.RequiredMode.REQUIRED, example = "true")
     private Boolean defaultStatus;

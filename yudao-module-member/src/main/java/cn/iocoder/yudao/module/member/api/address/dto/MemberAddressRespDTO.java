@@ -2,6 +2,8 @@ package cn.iocoder.yudao.module.member.api.address.dto;
 
 import lombok.Data;
 
+import java.math.BigDecimal;
+
 /**
  * 用户收件地址 Response DTO
  *
@@ -34,6 +36,14 @@ public class MemberAddressRespDTO {
      * 收件详细地址
      */
     private String detailAddress;
+    /**
+     * 纬度（地图选点）
+     */
+    private BigDecimal latitude;
+    /**
+     * 经度（地图选点）
+     */
+    private BigDecimal longitude;
     /**
      * 是否默认
      */

@@ -201,7 +201,8 @@ public class MemberAuthServiceImpl implements MemberAuthService {
                 throw exception(USER_NOT_EXISTS);
             }
         } else {
-            user = userService.createUser("微信用户", socialUser.getAvatar(), getClientIP(),
+            // wx.login 不返回微信昵称，昵称传空让用户服务生成唯一的「用户+随机数」，避免所有新用户都叫「微信用户」
+            user = userService.createUser(null, socialUser.getAvatar(), getClientIP(),
                     TerminalEnum.WECHAT_MINI_PROGRAM.getTerminal());
             socialUserApi.bindSocialUser(new SocialUserBindReqDTO(user.getId(), getUserType().getValue(),
                     SocialTypeEnum.WECHAT_MINI_PROGRAM.getType(), reqVO.getLoginCode(), state, null));

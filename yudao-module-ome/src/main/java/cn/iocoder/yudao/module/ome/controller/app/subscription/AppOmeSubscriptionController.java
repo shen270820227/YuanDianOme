@@ -1,6 +1,7 @@
 package cn.iocoder.yudao.module.ome.controller.app.subscription;
 
 import cn.iocoder.yudao.framework.common.pojo.CommonResult;
+import cn.iocoder.yudao.module.ome.dal.dataobject.home.OmeHomeDO;
 import cn.iocoder.yudao.module.ome.dal.dataobject.ops.OmeCloudQuotaDO;
 import cn.iocoder.yudao.module.ome.dal.dataobject.subscription.OmeSubscriptionDO;
 import cn.iocoder.yudao.module.ome.dal.dataobject.subscription.OmeSubscriptionItemDO;
@@ -66,7 +67,11 @@ public class AppOmeSubscriptionController {
     @Operation(summary = "获得当前家庭云配额")
     public CommonResult<OmeCloudQuotaDO> getQuota() {
         Long userId = getLoginUserId();
-        Long homeId = homeService.getHomeListByUserId(userId).get(0).getId();
+        List<OmeHomeDO> homes = homeService.getHomeListByUserId(userId);
+        if (homes.isEmpty()) {
+            return success(null);
+        }
+        Long homeId = homes.get(0).getId();
         homeService.validateHomeAccess(userId, homeId);
         return success(quotaService.getOrCreateCurrentQuota(homeId));
     }

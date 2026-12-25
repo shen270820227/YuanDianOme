@@ -819,6 +819,8 @@ public class OmeAdminServiceImpl implements OmeAdminService {
             row.put("sn", StrUtil.blankToDefault(device.getSn(), ""));
             row.put("kind", StrUtil.blankToDefault(device.getKind(), "ome"));
             row.put("room", StrUtil.blankToDefault(device.getRoom(), ""));
+            row.put("wifiSsid", StrUtil.blankToDefault(device.getWifiSsid(), ""));
+            row.put("provisionStatus", StrUtil.blankToDefault(device.getProvisionStatus(), "unprovisioned"));
             row.put("user", StrUtil.blankToDefault(displayName(owner), "未绑定"));
             row.put("userId", accountUserId);
             row.put("city", home == null ? "" : StrUtil.blankToDefault(home.getCity(), ""));

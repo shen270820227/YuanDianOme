@@ -29,6 +29,10 @@ public class OmeDeviceDO extends TenantBaseDO {
     private String deviceType;
     private Long modelId;
     private String room;
+    /** 配网接入的家庭 WiFi 名称 */
+    private String wifiSsid;
+    /** 配网状态：unprovisioned / provisioned */
+    private String provisionStatus;
     private Boolean online;
     private Boolean homeDisplay;
     private String sn;

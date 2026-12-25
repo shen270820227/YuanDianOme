@@ -6,6 +6,7 @@ import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.module.ome.controller.admin.home.vo.OmeHomePageReqVO;
 import cn.iocoder.yudao.module.ome.dal.dataobject.home.OmeHomeDO;
 import cn.iocoder.yudao.module.ome.dal.dataobject.home.OmeHomeMemberDO;
+import cn.iocoder.yudao.module.ome.dal.mysql.device.OmeDeviceMapper;
 import cn.iocoder.yudao.module.ome.dal.mysql.home.OmeHomeMapper;
 import cn.iocoder.yudao.module.ome.dal.mysql.home.OmeHomeMemberMapper;
 import jakarta.annotation.Resource;
@@ -14,6 +15,7 @@ import org.springframework.validation.annotation.Validated;
 
 import java.util.Collections;
 import java.util.List;
+import java.util.Objects;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertList;
@@ -29,6 +31,8 @@ public class OmeHomeServiceImpl implements OmeHomeService {
     private OmeHomeMapper homeMapper;
     @Resource
     private OmeHomeMemberMapper homeMemberMapper;
+    @Resource
+    private OmeDeviceMapper deviceMapper;
 
     @Override
     public PageResult<OmeHomeDO> getHomePage(OmeHomePageReqVO reqVO) {
@@ -39,9 +43,16 @@ public class OmeHomeServiceImpl implements OmeHomeService {
     public synchronized List<OmeHomeDO> getHomeListByUserId(Long userId) {
         List<OmeHomeMemberDO> members = homeMemberMapper.selectListByUserId(userId);
         if (CollUtil.isEmpty(members)) {
-            return Collections.singletonList(createDefaultHomeIfAbsent(userId, "我家"));
+            // 没有设备时不再自动创建默认“我家”家庭，仅在添加设备时按家庭名称创建
+            return Collections.emptyList();
         }
-        return homeMapper.selectByIds(convertList(members, OmeHomeMemberDO::getHomeId));
+        List<OmeHomeDO> homes = homeMapper.selectByIds(convertList(members, OmeHomeMemberDO::getHomeId));
+        // 兼容历史自动创建的默认“我家”：没有绑定设备的家庭不返回给客户端
+        return homes.stream()
+                .filter(Objects::nonNull)
+                .filter(home -> CollUtil.isNotEmpty(
+                        deviceMapper.selectListByHomeIds(Collections.singletonList(home.getId()))))
+                .toList();
     }
 
     @Override

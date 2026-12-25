@@ -22,7 +22,14 @@ public class OmeReportServiceImpl implements OmeReportService {
 
     @Override
     public OmeReportDO getLatest(Long userId, Long homeId, String type) {
-        Long resolved = homeId != null ? homeId : homeService.getHomeListByUserId(userId).get(0).getId();
+        Long resolved = homeId;
+        if (resolved == null) {
+            List<OmeHomeDO> homes = homeService.getHomeListByUserId(userId);
+            if (homes.isEmpty()) {
+                return null;
+            }
+            resolved = homes.get(0).getId();
+        }
         homeService.validateHomeAccess(userId, resolved);
         OmeReportDO report = reportMapper.selectLatest(resolved, type);
         if (report != null) {

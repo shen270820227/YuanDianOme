@@ -35,6 +35,9 @@ public class OmeDecisionServiceImpl implements OmeDecisionService {
     @Override
     public List<Map<String, Object>> dailySuggestions(Long userId, Long homeId) {
         Long resolvedHomeId = resolveHomeId(userId, homeId);
+        if (resolvedHomeId == null) {
+            return List.of();
+        }
         // 菜谱生成配额：超限后降级返回本地模板答案
         if (!quotaService.consume(resolvedHomeId, "recipe")) {
             List<Map<String, Object>> fallback = new ArrayList<>();
@@ -84,6 +87,6 @@ public class OmeDecisionServiceImpl implements OmeDecisionService {
             return homeId;
         }
         List<OmeHomeDO> homes = homeService.getHomeListByUserId(userId);
-        return homes.get(0).getId();
+        return homes.isEmpty() ? null : homes.get(0).getId();
     }
 }

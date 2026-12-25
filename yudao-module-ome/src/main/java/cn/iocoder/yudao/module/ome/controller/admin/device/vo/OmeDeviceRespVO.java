@@ -17,6 +17,8 @@ public class OmeDeviceRespVO {
     private String deviceType;
     private Long modelId;
     private String room;
+    private String wifiSsid;
+    private String provisionStatus;
     private Boolean online;
     private Boolean homeDisplay;
     private String sn;

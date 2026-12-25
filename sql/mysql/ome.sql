@@ -75,6 +75,8 @@ CREATE TABLE `ome_device` (
   `device_type` varchar(32) NOT NULL DEFAULT 'fridge_module' COMMENT '架构设备类型：fridge_module / cabinet',
   `model_id` bigint NULL DEFAULT NULL COMMENT '冰箱型号编号',
   `room` varchar(32) NULL DEFAULT '未分配' COMMENT '摆放位置',
+  `wifi_ssid` varchar(64) NULL DEFAULT NULL COMMENT '配网接入的 WiFi 名称',
+  `provision_status` varchar(16) NOT NULL DEFAULT 'unprovisioned' COMMENT '配网状态：unprovisioned / provisioned',
   `online` bit(1) NOT NULL DEFAULT b'0' COMMENT '是否在线',
   `home_display` bit(1) NOT NULL DEFAULT b'0' COMMENT '是否首页展示',
   `sn` varchar(64) NULL DEFAULT NULL COMMENT '设备序列号',

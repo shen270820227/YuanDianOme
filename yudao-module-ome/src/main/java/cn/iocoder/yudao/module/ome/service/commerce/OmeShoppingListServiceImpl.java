@@ -77,6 +77,6 @@ public class OmeShoppingListServiceImpl implements OmeShoppingListService {
             return homeId;
         }
         List<OmeHomeDO> homes = homeService.getHomeListByUserId(userId);
-        return homes.get(0).getId();
+        return homes.isEmpty() ? null : homes.get(0).getId();
     }
 }

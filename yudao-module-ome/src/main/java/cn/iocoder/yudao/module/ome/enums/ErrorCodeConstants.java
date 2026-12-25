@@ -18,6 +18,7 @@ public interface ErrorCodeConstants {
     ErrorCode DEVICE_INGEST_UNAUTHORIZED = new ErrorCode(1_020_001_002, "设备接入密钥无效");
     ErrorCode HOME_ALREADY_HAS_DEVICE = new ErrorCode(1_020_001_003, "该家庭已绑定设备，一个家庭只能绑定一个设备");
     ErrorCode DEVICE_SN_EXISTS = new ErrorCode(1_020_001_004, "设备序列号已存在");
+    ErrorCode DEVICE_SN_ALREADY_BOUND = new ErrorCode(1_020_001_005, "该设备已绑定，请先解绑后再添加");
 
     ErrorCode FRIDGE_MODEL_NOT_EXISTS = new ErrorCode(1_020_002_001, "冰箱型号不存在");
 

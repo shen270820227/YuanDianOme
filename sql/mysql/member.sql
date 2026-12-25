@@ -7,7 +7,7 @@ SET FOREIGN_KEY_CHECKS = 0;
 DROP TABLE IF EXISTS `member_user`;
 CREATE TABLE `member_user` (
   `id` bigint NOT NULL AUTO_INCREMENT COMMENT '编号',
-  `mobile` varchar(11) NOT NULL COMMENT '手机号',
+  `mobile` varchar(11) NULL DEFAULT NULL COMMENT '手机号（微信 openid 登录的账号可为空）',
   `email` varchar(50) NULL DEFAULT NULL COMMENT '邮箱',
   `password` varchar(100) NOT NULL DEFAULT '' COMMENT '密码',
   `status` tinyint NOT NULL COMMENT '状态',
@@ -46,6 +46,8 @@ CREATE TABLE `member_address` (
   `mobile` varchar(20) NOT NULL COMMENT '手机号',
   `area_id` bigint NOT NULL COMMENT '地区编号',
   `detail_address` varchar(250) NOT NULL COMMENT '收件详细地址',
+  `latitude` decimal(10, 6) NULL DEFAULT NULL COMMENT '纬度（地图选点）',
+  `longitude` decimal(10, 6) NULL DEFAULT NULL COMMENT '经度（地图选点）',
   `default_status` bit(1) NOT NULL COMMENT '是否默认',
   `creator` varchar(64) NULL DEFAULT '' COMMENT '创建者',
   `create_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
