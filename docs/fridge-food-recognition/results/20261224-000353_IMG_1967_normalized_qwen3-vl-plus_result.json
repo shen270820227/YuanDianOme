@@ -1,0 +1,30 @@
+{
+  "put_in": [
+    "黄色瓶装物品",
+    "紫色瓶装物品",
+    "火腿肠"
+  ],
+  "take_out": [],
+  "events": [
+    {
+      "time": "00:12-00:15",
+      "action": "put_in",
+      "item": "黄色瓶装物品",
+      "evidence": "手举高黄色瓶子放入冰箱上层"
+    },
+    {
+      "time": "00:19-00:22",
+      "action": "put_in",
+      "item": "紫色瓶装物品",
+      "evidence": "手举高紫色瓶子放入冰箱上层"
+    },
+    {
+      "time": "00:25-00:31",
+      "action": "put_in",
+      "item": "火腿肠",
+      "evidence": "手拿着橙色长条形物品放入冰箱上层"
+    }
+  ],
+  "confidence": "high",
+  "notes": ""
+}

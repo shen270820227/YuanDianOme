@@ -1,0 +1,55 @@
+{
+  "request_id": "267a4c44-5e19-91f8-8307-dec92242d176",
+  "status_code": null,
+  "code": null,
+  "message": null,
+  "is_error": false,
+  "headers": {
+    "content-type": "application/json",
+    "x-ds-zstd-ready": "1",
+    "x-envoy-upstream-service-time": "7769",
+    "x-dashscope-traceresponse": "00-55a8b97e5b331adfd5914ed56a25c990-5046ac3c2f8d67a5-01",
+    "x-dashscope-timeout": "3600",
+    "x-dashscope-finished": "true",
+    "content-encoding": "gzip",
+    "vary": "Accept-Encoding",
+    "date": "Wed, 23 Dec 2026 15:58:50 GMT",
+    "server": "istio-envoy",
+    "x-request-id": "267a4c44-5e19-91f8-8307-dec92242d176",
+    "req-cost-time": "7778",
+    "req-arrive-time": "1798041522909",
+    "resp-start-time": "1798041530688",
+    "transfer-encoding": "chunked"
+  },
+  "model": null,
+  "choices": [
+    {
+      "index": 0,
+      "finish_reason": "stop",
+      "message": {
+        "role": "assistant",
+        "content": "{\"put_in\": [\"橙色饮料\", \"紫色瓶装饮品\", \"火腿肠\"], \"take_out\": [], \"events\": [{\"time\": \"00:12-00:14\", \"action\": \"put_in\", \"item\": \"橙色饮料\", \"evidence\": \"人物手持一瓶橙色饮料，将其越过冰箱门框放入上层搁板。\"}, {\"time\": \"00:19-00:21\", \"action\": \"put_in\", \"item\": \"紫色瓶装饮品\", \"evidence\": \"人物拿起一个紫色瓶子，将其举高并越过门框放入冰箱内。\"}, {\"time\": \"00:26-00:30\", \"action\": \"put_in\", \"item\": \"火腿肠\", \"evidence\": \"人物手中拿着多根长条状的红色包装食物（外观类似火腿肠），依次将其越过门框放入冰箱内。\"}], \"confidence\": \"high\", \"notes\": \"\"}",
+        "content_parts": null,
+        "reasoning_content": null,
+        "reasoning_signature": null,
+        "tool_calls": null
+      }
+    }
+  ],
+  "usage": {
+    "input_tokens": 21712,
+    "output_tokens": 206,
+    "total_tokens": 21918,
+    "input_tokens_details": {
+      "text_tokens": 326,
+      "video_tokens": 21386
+    },
+    "output_tokens_details": {
+      "text_tokens": 206
+    },
+    "prompt_tokens_details": {
+      "cached_tokens": 0
+    }
+  },
+  "search_info": null
+}
