@@ -70,6 +70,7 @@ import cn.iocoder.yudao.module.ome.dal.mysql.voice.OmeVoiceInteractionMapper;
 import cn.iocoder.yudao.module.ome.enums.OmeAdminPermissions;
 import cn.iocoder.yudao.module.ome.framework.config.OmeProperties;
 import cn.iocoder.yudao.module.ome.service.device.OmeDeviceShadowService;
+import cn.iocoder.yudao.module.ome.service.device.OmeDeviceReleaseService;
 import cn.iocoder.yudao.module.ome.service.guard.OmeAlertService;
 import cn.iocoder.yudao.module.ome.service.subscription.SubscriptionPlanCatalog;
 import cn.iocoder.yudao.module.system.controller.admin.auth.vo.AuthLoginRespVO;
@@ -114,6 +115,7 @@ public class OmeAdminServiceImpl implements OmeAdminService {
     @Resource private OmeHomeMemberMapper homeMemberMapper;
     @Resource private OmeDeviceMapper deviceMapper;
     @Resource private OmeDeviceShadowMapper shadowMapper;
+    @Resource private OmeDeviceReleaseService deviceReleaseService;
     @Resource private OmeDeviceSettingMapper deviceSettingMapper;
     @Resource private OmeInstallCheckMapper installCheckMapper;
     @Resource private OmeAlertEventMapper alertEventMapper;
@@ -498,6 +500,8 @@ public class OmeAdminServiceImpl implements OmeAdminService {
                 throw exception(DEVICE_SN_EXISTS);
             }
         }
+        String oldSn = device.getSn();
+        boolean snChanged = reqVO.getSn() != null && !reqVO.getSn().equals(oldSn);
         OmeDeviceDO update = new OmeDeviceDO();
         update.setId(device.getId());
         update.setName(reqVO.getName());
@@ -517,6 +521,16 @@ public class OmeAdminServiceImpl implements OmeAdminService {
             update.setStatus(reqVO.getStatus());
         }
         deviceMapper.updateById(update);
+        if (snChanged) {
+            deviceReleaseService.recordRelease(oldSn, "admin_change_sn");
+        }
+        boolean releasedStatus = "unbound".equals(reqVO.getStatus()) || "revoked".equals(reqVO.getStatus());
+        if (releasedStatus) {
+            deviceReleaseService.recordRelease(reqVO.getSn() != null ? reqVO.getSn() : oldSn, "admin_status");
+        }
+        if (StrUtil.isNotBlank(reqVO.getSn()) && !releasedStatus) {
+            deviceReleaseService.clearRelease(reqVO.getSn());
+        }
         // 运营将设备置为已解绑时同样清空家庭归属并记录解绑时间
         if ("unbound".equals(reqVO.getStatus()) && device.getHomeId() != null) {
             deviceMapper.update(null, new LambdaUpdateWrapper<OmeDeviceDO>()
@@ -555,6 +569,7 @@ public class OmeAdminServiceImpl implements OmeAdminService {
                     .in(OmeSubscriptionDO::getId, convertList(deviceSubscriptions, OmeSubscriptionDO::getId)));
         }
         deviceMapper.deleteById(deviceId);
+        deviceReleaseService.recordRelease(device.getSn(), "admin_delete_device");
         addLog("删除设备", detail);
     }
 
@@ -716,6 +731,7 @@ public class OmeAdminServiceImpl implements OmeAdminService {
         quotaMapper.delete(new LambdaQueryWrapper<OmeCloudQuotaDO>().eq(OmeCloudQuotaDO::getHomeId, homeId));
         // 设备不物理删除，解绑后保留硬件档案供重新分配（包含 revoked 等非 bound 状态设备）
         for (OmeDeviceDO device : devices) {
+            deviceReleaseService.recordRelease(device.getSn(), "admin_delete_user");
             deviceMapper.update(null, new LambdaUpdateWrapper<OmeDeviceDO>()
                     .eq(OmeDeviceDO::getId, device.getId())
                     .set(OmeDeviceDO::getHomeId, null)

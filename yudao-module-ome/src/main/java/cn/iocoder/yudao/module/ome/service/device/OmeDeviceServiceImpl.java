@@ -50,6 +50,8 @@ public class OmeDeviceServiceImpl implements OmeDeviceService {
     @Resource
     private OmeDeviceShadowService shadowService;
     @Resource
+    private OmeDeviceReleaseService deviceReleaseService;
+    @Resource
     private OmeDeviceSettingMapper deviceSettingMapper;
     @Resource
     private OmeDeviceShadowMapper shadowMapper;
@@ -144,6 +146,12 @@ public class OmeDeviceServiceImpl implements OmeDeviceService {
             deviceId = device.getId();
         }
         shadowService.getOrCreateShadow(deviceId);
+        if (sn != null) {
+            deviceReleaseService.clearRelease(sn);
+            // 配网成功带 SN 添加的设备，直接以“刚完成配网”为首次在线心跳；
+            // 后续由真实心跳续期，Watchdog 超过阈值没有心跳才会重新置离线。
+            shadowService.markHeartbeat(deviceId, null, "wall_usb", null, null, null);
+        }
         if (deviceSettingMapper.selectByDeviceId(deviceId) == null) {
             deviceSettingMapper.insert(OmeDeviceSettingDO.builder()
                     .deviceId(deviceId)
@@ -185,6 +193,7 @@ public class OmeDeviceServiceImpl implements OmeDeviceService {
     public void unbindDevice(Long userId, Long id) {
         OmeDeviceDO device = validateDeviceAccess(userId, id);
         Long oldHomeId = device.getHomeId();
+        String releasedSn = device.getSn();
         // 解绑时清空家庭归属并记录解绑时间，避免设备留下悬挂的 home_id
         // 注意：updateById 默认忽略 null 字段，因此使用 UpdateWrapper 显式置空 home_id
         deviceMapper.update(null, new LambdaUpdateWrapper<OmeDeviceDO>()
@@ -202,6 +211,7 @@ public class OmeDeviceServiceImpl implements OmeDeviceService {
         shadowUpdate.setOnline(false);
         shadowUpdate.setVersion(shadow.getVersion() == null ? 1 : shadow.getVersion() + 1);
         shadowMapper.updateById(shadowUpdate);
+        deviceReleaseService.recordRelease(releasedSn, "user_unbind");
         // 设备与家庭对应：家庭中已没有其他绑定设备时，同步删除该家庭
         List<OmeDeviceDO> remaining = oldHomeId == null ? Collections.emptyList()
                 : deviceMapper.selectListByHomeIds(Collections.singletonList(oldHomeId));
@@ -285,6 +295,9 @@ public class OmeDeviceServiceImpl implements OmeDeviceService {
     }
 
     private String displayLens(String lensStatus) {
+        if (lensStatus == null || lensStatus.isBlank()) {
+            return "未知";
+        }
         if ("slightly_dirty".equals(lensStatus)) {
             return "轻微油污";
         }

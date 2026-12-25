@@ -20,6 +20,10 @@ public class OmeProperties {
     public static class Device {
         /** 设备 HTTP 接入密钥，必须通过配置或环境变量提供。 */
         private String ingestSecret;
+        /** 超过该秒数没有心跳则自动置离线（例如 WiFi 断开、设备断电） */
+        private Integer heartbeatTimeoutSeconds = 120;
+        /** 离线巡检任务的执行周期（毫秒） */
+        private Long heartbeatCheckIntervalMs = 30000L;
     }
 
     @Data

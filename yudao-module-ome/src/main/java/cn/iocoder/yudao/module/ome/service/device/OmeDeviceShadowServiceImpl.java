@@ -2,6 +2,7 @@ package cn.iocoder.yudao.module.ome.service.device;
 
 import cn.hutool.core.util.BooleanUtil;
 import cn.iocoder.yudao.framework.common.util.json.JsonUtils;
+import cn.iocoder.yudao.framework.mybatis.core.query.LambdaQueryWrapperX;
 import cn.iocoder.yudao.module.ome.dal.dataobject.device.OmeDeviceShadowDO;
 import cn.iocoder.yudao.module.ome.dal.dataobject.device.OmeInstallCheckDO;
 import cn.iocoder.yudao.module.ome.dal.dataobject.device.OmeDeviceDO;
@@ -15,6 +16,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
 
 import java.time.LocalDateTime;
+import java.util.List;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.module.ome.enums.ErrorCodeConstants.DEVICE_NOT_EXISTS;
@@ -66,7 +68,14 @@ public class OmeDeviceShadowServiceImpl implements OmeDeviceShadowService {
     }
 
     @Override
-    public void markHeartbeat(Long deviceId, String doorState, String powerSource, Integer battery, String reportedJson) {
+    public List<OmeDeviceShadowDO> listOnlineShadows() {
+        return shadowMapper.selectList(new LambdaQueryWrapperX<OmeDeviceShadowDO>()
+                .eq(OmeDeviceShadowDO::getOnline, true));
+    }
+
+    @Override
+    public void markHeartbeat(Long deviceId, String doorState, String powerSource, Integer battery, String reportedJson,
+                              Integer wifiRssi) {
         OmeDeviceShadowDO shadow = getOrCreateShadow(deviceId);
         OmeDeviceShadowDO update = new OmeDeviceShadowDO();
         update.setId(shadow.getId());
@@ -80,6 +89,9 @@ public class OmeDeviceShadowServiceImpl implements OmeDeviceShadowService {
         }
         if (battery != null) {
             update.setBattery(battery);
+        }
+        if (wifiRssi != null) {
+            update.setWifiRssi(wifiRssi);
         }
         if (reportedJson != null) {
             update.setReportedJson(reportedJson);

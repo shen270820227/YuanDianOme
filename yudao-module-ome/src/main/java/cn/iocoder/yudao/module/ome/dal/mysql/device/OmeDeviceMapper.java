@@ -39,4 +39,10 @@ public interface OmeDeviceMapper extends BaseMapperX<OmeDeviceDO> {
         return selectOne(OmeDeviceDO::getSn, sn);
     }
 
+    default OmeDeviceDO selectBoundBySn(String sn) {
+        return selectOne(new LambdaQueryWrapperX<OmeDeviceDO>()
+                .eq(OmeDeviceDO::getSn, sn)
+                .eq(OmeDeviceDO::getStatus, "bound"));
+    }
+
 }

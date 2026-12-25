@@ -13,6 +13,7 @@ import cn.iocoder.yudao.module.ome.enums.OmeEventTopicConstants;
 import cn.iocoder.yudao.module.ome.enums.OmeSessionStatusEnum;
 import cn.iocoder.yudao.module.ome.service.admin.OmeOpsSettingService;
 import cn.iocoder.yudao.module.ome.service.device.OmeDeviceService;
+import cn.iocoder.yudao.module.ome.service.device.OmeDeviceReleaseService;
 import cn.iocoder.yudao.module.ome.service.device.OmeDeviceShadowService;
 import cn.iocoder.yudao.module.ome.service.event.OmeDomainEventPublisher;
 import cn.iocoder.yudao.module.ome.service.guard.OmeAlertService;
@@ -30,6 +31,7 @@ import java.util.Map;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.module.ome.enums.ErrorCodeConstants.DEVICE_NOT_EXISTS;
+import static cn.iocoder.yudao.module.ome.enums.ErrorCodeConstants.DEVICE_RELEASED;
 import static cn.iocoder.yudao.module.ome.enums.ErrorCodeConstants.SESSION_NOT_EXISTS;
 import static cn.iocoder.yudao.module.ome.enums.ErrorCodeConstants.SESSION_ZONE_UNSUPPORTED;
 
@@ -51,6 +53,8 @@ public class OmeFridgeSessionServiceImpl implements OmeFridgeSessionService {
     @Resource
     private OmeDeviceShadowService shadowService;
     @Resource
+    private OmeDeviceReleaseService deviceReleaseService;
+    @Resource
     private OmeHomeService homeService;
     @Resource
     private OmeDomainEventPublisher eventPublisher;
@@ -64,8 +68,11 @@ public class OmeFridgeSessionServiceImpl implements OmeFridgeSessionService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public OmeFridgeSessionDO ingestDeviceEvent(AppOmeDeviceEventReqVO reqVO) {
-        OmeDeviceDO device = deviceMapper.selectById(reqVO.getDeviceId());
+        OmeDeviceDO device = resolveEventDevice(reqVO);
         if (device == null) {
+            if (StrUtil.isNotBlank(reqVO.getDeviceSn()) && deviceReleaseService.isReleased(reqVO.getDeviceSn().trim())) {
+                throw exception(DEVICE_RELEASED);
+            }
             throw exception(DEVICE_NOT_EXISTS);
         }
         String zone = StrUtil.blankToDefault(reqVO.getZone(), "cold_front");
@@ -79,7 +86,8 @@ public class OmeFridgeSessionServiceImpl implements OmeFridgeSessionService {
             // 断电离线事件不再把设备标成在线
             shadowService.markOffline(device.getId());
         } else {
-            shadowService.markHeartbeat(device.getId(), doorState, reqVO.getPower(), reqVO.getBattery(), null);
+            shadowService.markHeartbeat(device.getId(), doorState, reqVO.getPower(), reqVO.getBattery(), null,
+                    reqVO.getSignal());
         }
         eventPublisher.publish(OmeEventTopicConstants.DEVICE_EVENT, reqVO.getEventId(), Map.of(
                 "deviceId", device.getId(),
@@ -96,6 +104,24 @@ public class OmeFridgeSessionServiceImpl implements OmeFridgeSessionService {
         }
         if ("door_closed".equals(reqVO.getType())) {
             return closeSession(device, reqVO);
+        }
+        return null;
+    }
+
+    private OmeDeviceDO resolveEventDevice(AppOmeDeviceEventReqVO reqVO) {
+        if (reqVO.getDeviceId() != null) {
+            OmeDeviceDO device = deviceMapper.selectById(reqVO.getDeviceId());
+            if (device != null && !"bound".equals(device.getStatus())) {
+                return null;
+            }
+            if (device != null && StrUtil.isNotBlank(reqVO.getDeviceSn())
+                    && !reqVO.getDeviceSn().trim().equalsIgnoreCase(device.getSn())) {
+                return null;
+            }
+            return device;
+        }
+        if (StrUtil.isNotBlank(reqVO.getDeviceSn())) {
+            return deviceMapper.selectBoundBySn(reqVO.getDeviceSn().trim());
         }
         return null;
     }

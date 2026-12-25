@@ -267,6 +267,8 @@ yudao:
 ome:
   device:
     ingest-secret: ${OME_DEVICE_INGEST_SECRET:local-dev-secret}
+    heartbeat-timeout-seconds: ${OME_HEARTBEAT_TIMEOUT_SECONDS:120}
+    heartbeat-check-interval-ms: ${OME_HEARTBEAT_CHECK_INTERVAL_MS:30000}
   media:
     # 回看/抓拍服务地址：后端通过同源代理访问本地回看服务，固定使用本机回环地址即可
     replay-base-url: ${OME_REPLAY_BASE_URL:http://127.0.0.1:3000}

@@ -2,7 +2,6 @@ package cn.iocoder.yudao.module.ome.controller.app.device.vo;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotEmpty;
-import jakarta.validation.constraints.NotNull;
 import lombok.Data;
 
 @Schema(description = "设备接入 - MQTT 归一化事件")
@@ -12,9 +11,11 @@ public class AppOmeDeviceEventReqVO {
     @Schema(description = "幂等事件号")
     private String eventId;
 
-    @Schema(description = "设备编号", requiredMode = Schema.RequiredMode.REQUIRED)
-    @NotNull(message = "设备编号不能为空")
+    @Schema(description = "设备编号（与 deviceSn 二选一，旧协议兼容）")
     private Long deviceId;
+
+    @Schema(description = "板端硬件序列号（推荐；后台会解析当前绑定的设备）")
+    private String deviceSn;
 
     @Schema(description = "事件类型：door_opened / door_closed / heartbeat / power / last_gasp", requiredMode = Schema.RequiredMode.REQUIRED)
     @NotEmpty(message = "事件类型不能为空")
