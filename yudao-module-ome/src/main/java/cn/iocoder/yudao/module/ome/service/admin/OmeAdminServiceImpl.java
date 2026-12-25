@@ -3,6 +3,8 @@ package cn.iocoder.yudao.module.ome.service.admin;
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.util.StrUtil;
 import cn.iocoder.yudao.framework.common.enums.CommonStatusEnum;
+import cn.iocoder.yudao.framework.common.enums.UserTypeEnum;
+import cn.iocoder.yudao.framework.common.biz.system.oauth2.OAuth2TokenCommonApi;
 import cn.iocoder.yudao.framework.common.util.json.JsonUtils;
 import cn.iocoder.yudao.framework.common.util.servlet.ServletUtils;
 import cn.iocoder.yudao.framework.security.core.service.SecurityFrameworkService;
@@ -76,7 +78,9 @@ import cn.iocoder.yudao.module.ome.service.subscription.SubscriptionPlanCatalog;
 import cn.iocoder.yudao.module.system.controller.admin.auth.vo.AuthLoginRespVO;
 import cn.iocoder.yudao.module.system.controller.admin.auth.vo.AuthRegisterReqVO;
 import cn.iocoder.yudao.module.system.dal.dataobject.permission.RoleDO;
+import cn.iocoder.yudao.module.system.dal.dataobject.social.SocialUserBindDO;
 import cn.iocoder.yudao.module.system.dal.dataobject.user.AdminUserDO;
+import cn.iocoder.yudao.module.system.dal.mysql.social.SocialUserBindMapper;
 import cn.iocoder.yudao.module.system.dal.mysql.user.AdminUserMapper;
 import cn.iocoder.yudao.module.system.service.auth.AdminAuthService;
 import cn.iocoder.yudao.module.system.service.permission.PermissionService;
@@ -151,6 +155,8 @@ public class OmeAdminServiceImpl implements OmeAdminService {
     @Resource private OmeShoppingItemMapper shoppingItemMapper;
     @Resource private MemberUserMapper memberUserMapper;
     @Resource private MemberUserService memberUserService;
+    @Resource private SocialUserBindMapper socialUserBindMapper;
+    @Resource private OAuth2TokenCommonApi oauth2TokenCommonApi;
     @Resource private AdminUserMapper adminUserMapper;
     @Resource private AdminAuthService adminAuthService;
     @Resource private OmeDeviceShadowService shadowService;
@@ -647,7 +653,15 @@ public class OmeAdminServiceImpl implements OmeAdminService {
             orderItemMapper.delete(new LambdaQueryWrapper<OmeOrderItemDO>().in(OmeOrderItemDO::getOrderId, orderIds));
             orderMapper.delete(new LambdaQueryWrapper<OmeOrderDO>().in(OmeOrderDO::getId, orderIds));
         }
-        // 4. 最后删除会员本身
+        // 4. 清理会员的微信/社交绑定和登录令牌，避免残留绑定指向已删除的用户
+        List<SocialUserBindDO> socialBinds = socialUserBindMapper.selectListByUserIdAndUserType(
+                userId, UserTypeEnum.MEMBER.getValue());
+        for (SocialUserBindDO bind : socialBinds) {
+            socialUserBindMapper.deleteByUserTypeAndSocialUserId(
+                    UserTypeEnum.MEMBER.getValue(), bind.getSocialUserId());
+        }
+        oauth2TokenCommonApi.removeAccessToken(userId, UserTypeEnum.MEMBER.getValue());
+        // 5. 最后删除会员本身
         memberUserMapper.deleteById(userId);
         addLog("删除用户", displayName(user));
     }

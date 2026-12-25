@@ -140,18 +140,19 @@ public class MemberAuthServiceImpl implements MemberAuthService {
             throw exception(AUTH_SOCIAL_USER_NOT_FOUND);
         }
 
-        // 情况一：已绑定，直接读取用户信息
+        // 情况一：已绑定，直接读取用户信息。若后台删除用户时还残留旧的
+        // 社交绑定，按未绑定处理，重新注册并覆盖旧绑定。
         MemberUserDO user;
         if (socialUser.getUserId() != null) {
             user = userService.getUser(socialUser.getUserId());
-        // 情况二：未绑定，注册用户 + 绑定用户
         } else {
+            user = null;
+        }
+        // 情况二：确实未绑定，或绑定指向已删除的用户，注册用户 + 绑定用户
+        if (user == null) {
             user = userService.createUser(socialUser.getNickname(), socialUser.getAvatar(), getClientIP(), getTerminal());
             socialUserApi.bindSocialUser(new SocialUserBindReqDTO(user.getId(), getUserType().getValue(),
                     reqVO.getType(), reqVO.getCode(), reqVO.getState(), reqVO.getRedirectUri()));
-        }
-        if (user == null) {
-            throw exception(USER_NOT_EXISTS);
         }
 
         // 校验是否禁用
@@ -197,10 +198,16 @@ public class MemberAuthServiceImpl implements MemberAuthService {
         MemberUserDO user;
         if (socialUser.getUserId() != null) {
             user = userService.getUser(socialUser.getUserId());
-            if (user == null) {
-                throw exception(USER_NOT_EXISTS);
-            }
         } else {
+            user = null;
+        }
+        if (user == null) {
+            // 删用户后如果旧 social_user_bind 没有清掉，不能直接抛“用户不存在”；
+            // 按未注册处理，创建新用户并让 bindSocialUser 覆盖旧绑定。
+            if (socialUser.getUserId() != null) {
+                log.warn("[weixinMiniAppLogin][openid({}) bound userId({}) is deleted; re-register]",
+                        socialUser.getOpenid(), socialUser.getUserId());
+            }
             // wx.login 不返回微信昵称，昵称传空让用户服务生成唯一的「用户+随机数」，避免所有新用户都叫「微信用户」
             user = userService.createUser(null, socialUser.getAvatar(), getClientIP(),
                     TerminalEnum.WECHAT_MINI_PROGRAM.getTerminal());
