@@ -1,6 +1,7 @@
 package cn.iocoder.yudao.module.ome.controller.app.device;
 
 import cn.iocoder.yudao.framework.common.pojo.CommonResult;
+import cn.iocoder.yudao.framework.common.exception.ServiceException;
 import cn.iocoder.yudao.framework.common.util.json.JsonUtils;
 import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
 import cn.iocoder.yudao.module.ome.controller.admin.device.vo.OmeDeviceRespVO;
@@ -9,12 +10,14 @@ import cn.iocoder.yudao.module.ome.controller.app.device.vo.AppOmeDeviceSaveReqV
 import cn.iocoder.yudao.module.ome.controller.app.device.vo.AppOmeDeviceSettingSaveReqVO;
 import cn.iocoder.yudao.module.ome.controller.app.device.vo.AppOmeInstallCheckReqVO;
 import cn.iocoder.yudao.module.ome.dal.dataobject.device.OmeDeviceSettingDO;
+import cn.iocoder.yudao.module.ome.dal.dataobject.device.OmeDeviceReleaseDO;
 import cn.iocoder.yudao.module.ome.dal.dataobject.device.OmeDeviceShadowDO;
 import cn.iocoder.yudao.module.ome.dal.dataobject.device.OmeInstallCheckDO;
 import cn.iocoder.yudao.module.ome.dal.mysql.device.OmeDeviceSettingMapper;
 import cn.iocoder.yudao.module.ome.dal.dataobject.session.OmeFridgeSessionDO;
 import cn.iocoder.yudao.module.ome.framework.config.OmeProperties;
 import cn.iocoder.yudao.module.ome.service.device.OmeDeviceService;
+import cn.iocoder.yudao.module.ome.service.device.OmeDeviceReleaseService;
 import cn.iocoder.yudao.module.ome.service.device.OmeDeviceShadowService;
 import cn.iocoder.yudao.module.ome.service.session.OmeFridgeSessionService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -27,12 +30,14 @@ import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.LinkedHashMap;
 import java.util.Map;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.framework.common.pojo.CommonResult.success;
 import static cn.iocoder.yudao.framework.security.core.util.SecurityFrameworkUtils.getLoginUserId;
 import static cn.iocoder.yudao.module.ome.enums.ErrorCodeConstants.DEVICE_INGEST_UNAUTHORIZED;
+import static cn.iocoder.yudao.module.ome.enums.ErrorCodeConstants.DEVICE_RELEASED;
 
 @Tag(name = "用户 App - 设备")
 @RestController
@@ -50,6 +55,8 @@ public class AppOmeDeviceController {
     private OmeProperties omeProperties;
     @Resource
     private OmeDeviceSettingMapper deviceSettingMapper;
+    @Resource
+    private OmeDeviceReleaseService deviceReleaseService;
 
     @GetMapping("/device/list")
     @Operation(summary = "获得当前用户的设备列表")
@@ -227,12 +234,31 @@ public class AppOmeDeviceController {
     @PostMapping("/device/events")
     @PermitAll
     @Operation(summary = "设备事件接入")
-    public CommonResult<OmeFridgeSessionDO> ingestEvent(@RequestHeader(value = "X-Ome-Device-Secret", required = false) String secret,
-                                                       @Valid @RequestBody AppOmeDeviceEventReqVO reqVO) {
+    public CommonResult<?> ingestEvent(@RequestHeader(value = "X-Ome-Device-Secret", required = false) String secret,
+                                       @Valid @RequestBody AppOmeDeviceEventReqVO reqVO) {
         if (secret == null || !secret.equals(omeProperties.getDevice().getIngestSecret())) {
             throw exception(DEVICE_INGEST_UNAUTHORIZED);
         }
-        return success(sessionService.ingestDeviceEvent(reqVO));
+        try {
+            return success(sessionService.ingestDeviceEvent(reqVO));
+        } catch (ServiceException ex) {
+            if (!DEVICE_RELEASED.getCode().equals(ex.getCode())) {
+                throw ex;
+            }
+            // 让板端知道这是哪一次释放（releaseId 对应 ome_device_release.id）。
+            // 板端持久化已处理的 releaseId，同一记录不会在重新配网时重复把 WiFi 清回 AP；
+            // 用户再次解绑时会生成新的 releaseId，即使还没有成功心跳也能触发重置。
+            CommonResult<Object> result = CommonResult.error(ex.getCode(), ex.getMessage());
+            if (reqVO.getDeviceSn() != null) {
+                OmeDeviceReleaseDO latest = deviceReleaseService.getLatestRelease(reqVO.getDeviceSn());
+                if (latest != null) {
+                    Map<String, Object> detail = new LinkedHashMap<>();
+                    detail.put("releaseId", latest.getId());
+                    result.setData(detail);
+                }
+            }
+            return result;
+        }
     }
 
 }

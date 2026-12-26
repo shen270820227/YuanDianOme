@@ -39,6 +39,17 @@ public class OmeDeviceReleaseServiceImpl implements OmeDeviceReleaseService {
     }
 
     @Override
+    public OmeDeviceReleaseDO getLatestRelease(String sn) {
+        if (StrUtil.isBlank(sn)) {
+            return null;
+        }
+        return releaseMapper.selectOne(new LambdaQueryWrapperX<OmeDeviceReleaseDO>()
+                .eq(OmeDeviceReleaseDO::getSn, sn.trim())
+                .orderByDesc(OmeDeviceReleaseDO::getId)
+                .last("LIMIT 1"));
+    }
+
+    @Override
     public void clearRelease(String sn) {
         if (StrUtil.isBlank(sn)) {
             return;
